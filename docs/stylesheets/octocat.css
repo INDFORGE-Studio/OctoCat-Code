@@ -219,6 +219,23 @@ html.octo-fs-on .octo-fs .octo-canvas {
   border: 2px solid var(--octo-border); border-radius: 4px; font-size: 0.82em;
 }
 
+/* Clavier du téléphone ouvert (engine.js, fitKeyboard) : le panneau prend toute la place visible, avec l'essentiel. */
+.octo-panel.is-typing { bottom: auto; z-index: 5; padding: 6px 8px; grid-template-rows: auto minmax(0, 1fr) auto; }
+.octo-panel.is-typing .octo-console, .octo-panel.is-typing .octo-actions > :not(.octo-btn--primary) { display: none; }
+@media (pointer: coarse) { .octo-panel .octo-editor { font-size: 16px; line-height: 1.4; } } /* sous 16 px, un iPhone agrandit toute la page dès qu'on touche l'éditeur */
+.octo-panel.is-tight { grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto; }
+.octo-panel.is-tight .octo-panel__head { display: none; }
+.octo-panel.is-tight .octo-actions { align-self: center; }
+.octo-panel.is-typing ~ .octo-audio { display: none; } /* ♪ ⚙ ? recouvraient le code */
+/* Téléphone couché : la console à côté de l'éditeur (dessous, il ne restait qu'une demi-ligne de code) */
+@media (max-height: 430px) and (orientation: landscape) and (pointer: coarse) {
+  .octo-panel:not(.is-typing) { grid-template: auto minmax(0, 1fr) auto / minmax(0, 3fr) minmax(0, 2fr); }
+  .octo-panel:not(.is-typing) .octo-panel__head, .octo-panel:not(.is-typing) .octo-actions { grid-column: 1 / -1; }
+  .octo-panel:not(.is-typing) .octo-actions { grid-row: 3; }
+  .octo-panel:not(.is-typing) .octo-console { height: auto; }
+  .octo-panel .octo-editor { padding-top: 4px; padding-bottom: 4px; }
+}
+
 .octo-dialog {
   display: none;
   position: absolute; top: 0; right: 0; bottom: 0; left: 0;

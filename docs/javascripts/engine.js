@@ -638,12 +638,43 @@
       go.type = "button";
       go.addEventListener("click", function () {
         show(dialog, false);
-        if (def.comingSoon) hooks.menu(); else { show(panel, true); editor.focus(); }
+        if (def.comingSoon) hooks.menu(); else { show(panel, true); if (coarse) showBlank(); else editor.focus(); } // au doigt : le curseur ferait surgir le clavier par-dessus le jeu
         if (then) then();
       });
       foot.appendChild(go); card.appendChild(foot);
       show(dialog, true);
       go.focus();
+    }
+
+    /** Amène à l'écran la ligne à compléter (sur un téléphone, l'éditeur ne montre que quelques lignes) ; `select` : le ??? est sélectionné, la frappe le remplace. */
+    function showBlank(select) {
+      var m = /^(?!\s*(?:#|\/\/)).*?\?\?\?/m.exec(editor.value); // les ??? des commentaires ne comptent pas
+      if (!m) return;
+      var end = m.index + m[0].length, copy = editor.cloneNode(false); // une copie invisible, arrêtée au ???, donne sa hauteur (les longues lignes passent à la ligne)
+      if (select) editor.setSelectionRange(end - 3, end);
+      copy.value = editor.value.slice(0, end);
+      copy.style.cssText = "position:absolute;visibility:hidden;height:0;min-height:0;width:" + editor.offsetWidth + "px";
+      panel.appendChild(copy); editor.scrollTop = copy.scrollHeight - editor.clientHeight; copy.remove();
+    }
+
+    // Écran tactile : pendant la frappe, le clavier du téléphone mange la moitié de l'écran ou plus. Le panneau occupe alors toute la place restante, avec
+    // l'essentiel (mission s'il y a la place, code, ⚡ Compiler). Selon le navigateur, le clavier rétrécit la fenêtre ou la recouvre : visualViewport dit ce qui reste visible.
+    var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches), vv = window.visualViewport, tallest = {};
+    function fitKeyboard() {
+      var w = window.innerWidth, h = vv ? vv.height : window.innerHeight;
+      tallest[w] = Math.max(tallest[w] || 0, h);
+      var typing = document.activeElement === editor && h < tallest[w] * 0.8, opened = typing && !panel.classList.contains("is-typing");
+      panel.classList.toggle("is-typing", typing); panel.classList.toggle("is-tight", typing && h < 260);
+      panel.style.top = typing ? (vv ? vv.offsetTop : 0) + "px" : ""; panel.style.height = typing ? h + "px" : "";
+      if (opened && editor.value === (def && def.starter)) showBlank(true); // rien d'écrit encore : prêt à remplacer le ???
+    }
+    if (coarse) {
+      fitKeyboard();
+      window.addEventListener("resize", fitKeyboard);
+      if (vv) { vv.addEventListener("resize", fitKeyboard); vv.addEventListener("scroll", fitKeyboard); }
+      editor.addEventListener("focus", fitKeyboard); editor.addEventListener("blur", fitKeyboard);
+      bCompile.addEventListener("mousedown", function (e) { e.preventDefault(); }); // sans cela le clavier se ferme avant le clic, le bouton bouge et le toucher tombe à côté
+      bCompile.addEventListener("click", function () { editor.blur(); }); // le clavier se range : on voit la réponse et l'animation
     }
 
     function setBusy(b) { bCompile.disabled = b; bReset.disabled = b; }
@@ -945,11 +976,12 @@
     host.style.setProperty("--octo-aspect", (W / H).toFixed(4));
     // Tactile : le clavier virtuel ou les barres du navigateur qui apparaissent changent la hauteur de la fenêtre. Ce n'est pas un vrai
     // changement de format : pas de rechargement pendant la frappe (le code tapé serait perdu) et seuil large (seule une rotation compte).
-    var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches), startW = window.innerWidth;
     function relayout() {
       if (document.fullscreenElement) return;
       var ae = document.activeElement;
       if (ae && /^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName)) return; // le clavier est ouvert : on recompose à la fermeture (focusout)
+      if (coarse && window.innerWidth === startW) return; // seule la hauteur a changé : c'est le clavier ou les barres du navigateur, jamais une rotation
       if (Math.abs(window.innerWidth / window.innerHeight / aspect - 1) > (coarse ? 0.25 : 0.06)) window.location.reload();
     }
     window.addEventListener("resize", function () { window.clearTimeout(timer); timer = window.setTimeout(relayout, 400); });
