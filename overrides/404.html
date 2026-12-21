@@ -7,6 +7,7 @@
 {% endblock %}
 
 {% block container %}
+  <div class="octo-boot" role="status">OCTOCAT-CODE<small>Le jeu arrive…</small><noscript><small>JavaScript est coupé dans ce navigateur. Il n'y a rien à télécharger : réactive-le dans les réglages du navigateur (ou ouvre le jeu dans Chrome ou Firefox), puis recharge la page.</small></noscript></div>
   <div class="octo-fs octo-fs--404">
     <h1 class="octo-sr">ERROR 404 · GAME NOT FOUND</h1>
     <div class="octo-scene" data-fullscreen data-start="notfound" data-home="{{ config.site_url | default('/', true) }}"></div>

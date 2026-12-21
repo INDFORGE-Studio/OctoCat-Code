@@ -744,8 +744,9 @@
    * Enregistrement dans KAPLAY
    * ================================================================== */
 
-  function registerAll(k) {
-    [0, 1, 2, 3, 4].forEach(function (skin) { // une planche par apparence ; le moteur choisit selon le tour (voir « octo-sN »)
+  /** Planches d'OctoCat, une par apparence ; le moteur choisit selon le tour (voir « octo-sN »). */
+  function registerSkins(k, skins) {
+    skins.forEach(function (skin) {
       k.loadSprite(skin ? "octo-s" + skin : "octo", sheet(octoFrames(skin), 24, 24), {
         sliceX: 10,
         anims: {
@@ -759,6 +760,11 @@
         }
       });
     });
+  }
+
+  /** `skin` : ne dessine que cette apparence (démarrage rapide, le moteur dessine les autres ensuite) ; sans lui, toutes. */
+  function registerAll(k, skin) {
+    registerSkins(k, skin === undefined ? [0, 1, 2, 3, 4] : [skin]);
     k.loadSprite("glitch", sheet([glitchBuf("idle", 7), glitchBuf("idle", 31), glitchBuf("attack", 5), glitchBuf("hurt", 3)], 24, 24), {
       sliceX: 4,
       anims: {
@@ -802,7 +808,7 @@
   }
 
   window.OctoSprites = {
-    registerAll: registerAll, palette: C, Buf: Buf, single: single, sheet: sheet, seeded: seeded,
+    registerAll: registerAll, registerSkins: registerSkins, palette: C, Buf: Buf, single: single, sheet: sheet, seeded: seeded,
     // constructeurs réutilisés par les autres mondes (sprites-worlds.js) : même dessin, autres couleurs
     builders: { octoFrames: octoFrames, bushBuf: bushBuf, tuftBuf: tuftBuf, mushroomBuf: mushroomBuf, flowerBuf: flowerBuf, rockBuf: rockBuf, signBuf: signBuf, torchBuf: torchBuf, glitchBuf: glitchBuf, portalBuf: portalBuf, cloudBuf: cloudBuf, BAYER: BAYER }
   };

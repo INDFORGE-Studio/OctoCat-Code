@@ -412,8 +412,9 @@
     izia: { body: "#c23f8f", light: "#f778ba", ribbon: "#58d6ff" }
   };
 
-  function registerGrange(k) {
-    k.loadSprite("house", single(houseBuf()));
+  function registerHouse(k) { k.loadSprite("house", single(houseBuf())); } // la maison vue de l'accueil
+
+  function registerGrangeInside(k) {
     k.loadSprite("barn-tree", single(treeBuf()));
     k.loadSprite("barn-fire", single(fireplaceBuf()));
     k.loadSprite("barn-logs", single(logsBuf()));
@@ -431,6 +432,7 @@
     });
   }
 
-  S.registerGrange = registerGrange;
+  S.registerGrange = function (k) { registerHouse(k); registerGrangeInside(k); };
+  S.registerHouse = registerHouse; S.registerGrangeInside = registerGrangeInside;
   S.grange = { colors: GIFT_COLORS, treeBulbs: TREE_BULBS, dadBuf: dadBuf, momBuf: momBuf, crepeBuf: crepeBuf, signBuf: signBuf, houseBuf: houseBuf, giftBuf: giftBuf, treeBuf: treeBuf, fireplaceBuf: fireplaceBuf, stockingsBuf: stockingsBuf, catBuf: catBuf, logsBuf: logsBuf };
 })();

@@ -51,7 +51,8 @@ extra_css:
 # Chaque script de niveau s'enregistre auprès de window.gameEngine ; le moteur ne monte que
 # les <div class="octo-game" data-level="N"> et <div class="octo-scene" data-scene="…"> de la page.
 extra_javascript:
-  - javascripts/vendor/kaplay-3001.0.19.js
+  - javascripts/compat.js
+  - javascripts/vendor/kaplay-3001.0.19-es2017.js
   - javascripts/progress.js
   - javascripts/sprites.js
   - javascripts/scenery.js

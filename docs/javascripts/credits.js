@@ -226,10 +226,16 @@
       function toEnd() { if (phase === "scroll" || phase === "in") { phase = "fin"; phaseT = 0; scroll = totalH + VH; } }
       k.onKeyPress("enter", function () { if (phase === "scroll") toEnd(); });
 
+      // doigt posé sur l'écran = accélérer (KAPLAY ne transforme pas le toucher en souris : touchToMouse: false)
+      var held = false;
+      function onHold(e) { if (e.pointerType !== "mouse") held = e.type === "pointerdown"; }
+      k.canvas.addEventListener("pointerdown", onHold); window.addEventListener("pointerup", onHold); window.addEventListener("pointercancel", onHold);
+      k.onSceneLeave(function () { k.canvas.removeEventListener("pointerdown", onHold); window.removeEventListener("pointerup", onHold); window.removeEventListener("pointercancel", onHold); });
+
       k.onUpdate(function () {
         var dt = Math.min(k.dt(), 0.05);
         time += dt; phaseT += dt;
-        var fast = k.isMouseDown() || k.isKeyDown("space");
+        var fast = held || k.isMouseDown() || k.isKeyDown("space");
         // fondu d'entrée / de sortie
         if (phase === "in") { fade.opacity = Math.max(0, 1 - phaseT / 1.2); if (phaseT >= 1.2) { phase = "scroll"; phaseT = 0; } }
         else if (phase === "scroll") {

@@ -349,28 +349,38 @@
   }
   S.cities = CITIES; S.cityMeta = { widths: CITY_W, heights: CITY_H, roof: ROOF };
 
-  function registerRun(k) {
+  function registerLaita(k, skins) {
+    skins.forEach(function (skin) { // une planche par apparence (voir « laita-sN » dans le moteur)
+      k.loadSprite(skin ? "laita-s" + skin : "laita", sheet([0, 1, 2, 3, 4, 5].map(function (pose) { return laitaBuf(pose, skin); }), 24, 16), { sliceX: 6, anims: { idle: { from: 0, to: 1, loop: true, speed: 3 }, run: { from: 2, to: 3, loop: true, speed: 14 }, sit: { from: 4, to: 5, loop: true, speed: 1.6 } } });
+    });
+  }
+
+  /** Ce que l'accueil montre : la pièce du score, la niche et Laïta. */
+  function registerRunHome(k, skins) {
     k.loadSprite("bit", single(bitBuf()));
+    k.loadSprite("kennel", single(kennelBuf()));
+    registerLaita(k, skins);
+  }
+
+  /** Le reste des trajets (ennemis, objets), sans la ville. */
+  function registerRunRest(k) {
     k.loadSprite("heart", single(heartBuf()));
     k.loadSprite("spike", single(spikeBuf()));
     k.loadSprite("terminal", single(terminalBuf()));
-    k.loadSprite("kennel", single(kennelBuf()));
     k.loadSprite("candle", single(candleBuf()));
     k.loadSprite("bat", sheet([batBuf(true), batBuf(false)], 18, 14), { sliceX: 2, anims: { fly: { from: 0, to: 1, loop: true, speed: 8 } } });
     k.loadSprite("shuriken", single(shurikenBuf()));
-    [0, 1, 2, 3, 4].forEach(function (skin) { // une planche par apparence (voir « laita-sN » dans le moteur)
-      k.loadSprite(skin ? "laita-s" + skin : "laita", sheet([0, 1, 2, 3, 4, 5].map(function (pose) { return laitaBuf(pose, skin); }), 24, 16), { sliceX: 6, anims: { idle: { from: 0, to: 1, loop: true, speed: 3 }, run: { from: 2, to: 3, loop: true, speed: 14 }, sit: { from: 4, to: 5, loop: true, speed: 1.6 } } });
-    });
     k.loadSprite("slash", single(slashBuf()));
     k.loadSprite("crate", single(crateBuf(false)));
     k.loadSprite("crate2", single(crateBuf(true)));
     k.loadSprite("block", single(blockBuf()));
     k.loadSprite("bottle", single(bottleBuf()));
     k.loadSprite("power", single(powerBuf()));
-    registerCity(k);
   }
 
-  window.OctoSprites.registerRun = registerRun;
+  function registerRun(k) { registerRunHome(k, [0, 1, 2, 3, 4]); registerRunRest(k); registerCity(k); }
+
+  Object.assign(window.OctoSprites, { registerRun: registerRun, registerRunHome: registerRunHome, registerRunRest: registerRunRest, registerLaita: registerLaita, registerCity: registerCity });
   window.OctoSprites.runBuilders = { bitBuf: bitBuf, heartBuf: heartBuf, spikeBuf: spikeBuf, terminalBuf: terminalBuf, candleBuf: candleBuf, batBuf: batBuf, kennelBuf: kennelBuf };
   window.OctoSprites.laitaBuf = laitaBuf; // (pour les contrôles visuels : dev/)
 })();

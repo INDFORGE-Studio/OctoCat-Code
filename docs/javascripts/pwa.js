@@ -13,12 +13,13 @@
     if (!hadController || reloaded || local || window.performance.now() > 15000) return;
     reloaded = true; window.location.reload();
   });
-  window.addEventListener("load", function () {
+  function install() {
     if (local) {
       navigator.serviceWorker.getRegistrations().then(function (list) { list.forEach(function (r) { r.unregister(); }); }).catch(function () {});
       return;
     }
     // javascripts/pwa.js -> ../sw.js : la portée couvre tout le site, quel que soit le dossier d'hébergement
     navigator.serviceWorker.register(new URL("../sw.js", script.src).href).catch(function () { /* HTTP simple, mode privé… : ignoré */ });
-  });
+  }
+  if (document.readyState === "complete") install(); else window.addEventListener("load", install); // « complete » : le jeu a été rechargé après un raté du réseau (octo-base.html)
 })();

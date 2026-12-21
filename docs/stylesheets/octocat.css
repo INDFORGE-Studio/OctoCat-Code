@@ -145,7 +145,7 @@ code, kbd, pre { font-feature-settings: "kern"; font-family: var(--md-code-font)
 .octo-fs {
   position: fixed;
   z-index: 50; /* au-dessus des barres latérales (invisibles) de Material, qui interceptaient des clics */
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -176,7 +176,7 @@ html.octo-fs-on .octo-fs .octo-canvas {
 /* ---------- Interface de jeu en surimpression (briefing, éditeur, console) ---------- */
 
 .octo-fs .octo-hero { position: relative; }
-.octo-ui { position: absolute; inset: 0; pointer-events: none; font-size: clamp(12px, 1.7vh, 17px); }
+.octo-ui { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; font-size: 12px; font-size: clamp(12px, 1.7vh, 17px); }
 .octo-ui > * { pointer-events: auto; }
 
 .octo-panel {
@@ -186,7 +186,7 @@ html.octo-fs-on .octo-fs .octo-canvas {
   box-sizing: border-box;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   gap: 0.45em;
-  padding: 0.7em max(1em, 4vw) 0.8em;
+  padding: 0.7em 1em 0.8em; padding: 0.7em max(1em, 4vw) 0.8em;
   background: rgba(13, 17, 23, 0.95);
   border-top: 3px solid var(--octo-green);
   box-shadow: 0 -6px 0 rgba(1, 4, 9, 0.5);
@@ -221,7 +221,7 @@ html.octo-fs-on .octo-fs .octo-canvas {
 
 .octo-dialog {
   display: none;
-  position: absolute; inset: 0;
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0;
   align-items: center; justify-content: center;
   padding: 1em;
   background: rgba(1, 4, 9, 0.6);
@@ -229,7 +229,7 @@ html.octo-fs-on .octo-fs .octo-canvas {
 .octo-dialog.is-open { display: flex; }
 .octo-dialog__card {
   box-sizing: border-box;
-  width: min(640px, 100%); max-height: 92%; overflow-y: auto;
+  width: 100%; width: min(640px, 100%); max-height: 92%; overflow-y: auto;
   padding: 1.2em 1.4em 1.3em;
   background: #161b22; color: #c9d1d9;
   border: 3px solid #58a6ff; border-radius: 6px;
@@ -297,8 +297,8 @@ html.octo-fs-on .octo-fs .octo-canvas {
 .octo-skin__row.is-on { color: #ffe08a; }
 @media (max-width: 1000px), (max-height: 520px) { .octo-skin__label { display: none; } }
 /* bouton « GRANGE » de l'accueil (cadeau de Noël), en bas à droite ; « RETOUR » dans la grange, en haut à gauche ; liseré or qui respire doucement, sans animation si le joueur l'a coupée dans son système */
-.octo-grange-corner { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 5; }
-.octo-picker.octo-picker--top { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
+.octo-grange-corner { position: absolute; right: 12px; right: max(12px, env(safe-area-inset-right)); bottom: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 5; }
+.octo-picker.octo-picker--top { bottom: auto; top: 12px; top: max(12px, env(safe-area-inset-top)); }
 .octo-grange-btn { border-color: #e3b341; }
 @media (prefers-reduced-motion: no-preference) { .octo-grange-btn { animation: octo-gift-pulse 2.6s ease-in-out infinite; } }
 @keyframes octo-gift-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(227, 179, 65, 0); } 50% { box-shadow: 0 0 10px 2px rgba(227, 179, 65, 0.55); } }
@@ -310,11 +310,11 @@ html:has(.octo-fs), body:has(.octo-fs) { overscroll-behavior: none; }
 .octo-mute { min-width: 44px; min-height: 44px; } /* cible tactile minimale */
 
 /* Phase « trajet » : boutons tactiles (téléphones, tablettes) et bouton « Passer le trajet ». */
-.octo-pad { position: absolute; inset: 0; pointer-events: none; display: none; z-index: 4; }
+.octo-pad { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; display: none; z-index: 4; }
 .octo-pad.is-on { display: block; }
-.octo-pad__side { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: flex-end; }
-.octo-pad__side--left { left: max(14px, env(safe-area-inset-left)); }
-.octo-pad__side--right { right: max(14px, env(safe-area-inset-right)); }
+.octo-pad__side { position: absolute; bottom: 14px; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: flex-end; }
+.octo-pad__side--left { left: 14px; left: max(14px, env(safe-area-inset-left)); }
+.octo-pad__side--right { right: 14px; right: max(14px, env(safe-area-inset-right)); }
 .octo-pad__btn {
   pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none;
   width: 64px; height: 64px; border-radius: 12px;
@@ -326,11 +326,20 @@ html:has(.octo-fs), body:has(.octo-fs) { overscroll-behavior: none; }
 .octo-pad__btn--hot { border-color: rgba(248, 81, 73, 0.8); }
 .octo-pad__btn.is-down { background: rgba(88, 166, 255, 0.55); }
 .octo-pad__btn--up, .octo-pad__btn--down { width: 52px; height: 52px; font-size: 18px; }
+/* navigateurs d'avant 2021 : pas de « gap » entre les boutons (reconnus à l'absence de « inset », arrivé en même temps) */
+@supports not (inset: 0) { .octo-pad__btn { margin: 6px; } .octo-pad__side { gap: 0; } }
 /* petits téléphones en paysage (360–430 px de haut) : boutons un peu plus petits pour garder la scène visible (restent ≥ 44 px) */
 @media (max-height: 430px) {
   .octo-pad__btn { width: 56px; height: 56px; }
   .octo-pad__btn--round { width: 60px; height: 60px; }
   .octo-pad__btn--up, .octo-pad__btn--down { width: 46px; height: 46px; }
+}
+/* écran étroit (téléphone tenu debout) : les boutons se rangent par deux de chaque côté ; sur une seule ligne, ceux de droite recouvraient ▶ ▲ ▼ */
+@media (max-width: 620px) and (orientation: portrait) {
+  .octo-pad__side { flex-wrap: wrap; }
+  .octo-pad__side--left { width: 140px; }
+  .octo-pad__side--right { width: 148px; justify-content: flex-end; }
+  .octo-pad__btn--up, .octo-pad__btn--down { width: 64px; height: 64px; font-size: 24px; }
 }
 .octo-skip {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6;
@@ -340,7 +349,7 @@ html:has(.octo-fs), body:has(.octo-fs) { overscroll-behavior: none; }
 .octo-skip:hover { border-color: var(--octo-green, #3fb950); }
 
 /* Sélecteur de niveaux (accueil). */
-.octo-picker { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.octo-picker { position: absolute; left: 12px; left: max(12px, env(safe-area-inset-left)); bottom: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 5; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .octo-picker__toggle {
   padding: 0.55em 0.9em; border: 2px solid var(--octo-border, #30363d); border-radius: 4px;
   background: rgba(13, 17, 23, 0.82); color: #e6edf3; font: 0.7em/1.2 var(--octo-pixel, monospace); cursor: pointer; min-height: 44px;
@@ -361,7 +370,7 @@ html:has(.octo-fs), body:has(.octo-fs) { overscroll-behavior: none; }
 .octo-picker__row.is-locked { color: #6e7681; cursor: not-allowed; }
 
 /* Téléphone en portrait : invite à passer en paysage. */
-.octo-rotate { display: none; font-size: clamp(14px, 2.6vmin, 30px); position: absolute; inset: 0; z-index: 20; background: #0d1117; color: #f0f6fc; text-align: center; flex-direction: column; align-items: center; justify-content: center; gap: 0.6em; padding: 24px; }
+.octo-rotate { display: none; font-size: 14px; font-size: clamp(14px, 2.6vmin, 30px); position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; background: #0d1117; color: #f0f6fc; text-align: center; flex-direction: column; align-items: center; justify-content: center; gap: 0.6em; padding: 24px; }
 .octo-rotate__icon { margin: 0; font-size: 4em; color: #ffe08a; animation: octo-spin 2.4s ease-in-out infinite; }
 .octo-rotate__text { margin: 0; font: 0.9em/1.4 var(--octo-pixel, monospace); }
 .octo-rotate__sub { margin: 0; color: #8b949e; font: 0.8em/1.4 system-ui, sans-serif; }
@@ -376,10 +385,10 @@ html:has(.octo-fs), body:has(.octo-fs) { overscroll-behavior: none; }
 /* Menu réglages ⚙ (touches, son, affichage, jeu). */
 .octo-gear { font-size: 1em; position: relative; }
 .octo-gear--warn::after { content: "!"; position: absolute; top: -5px; right: -5px; width: 16px; height: 16px; border-radius: 50%; background: #f85149; color: #fff; font: 700 11px/16px system-ui, sans-serif; text-align: center; }
-.octo-set { display: none; position: absolute; inset: 0; z-index: 30; align-items: center; justify-content: center; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: rgba(1, 4, 9, 0.72); }
+.octo-set { display: none; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 30; align-items: center; justify-content: center; padding: 10px 10px 10px 10px; padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); background: rgba(1, 4, 9, 0.72); }
 .octo-set.is-open { display: flex; }
 .octo-set__card {
-  box-sizing: border-box; display: flex; flex-direction: column; width: min(680px, 100%); max-height: 100%;
+  box-sizing: border-box; display: flex; flex-direction: column; width: 100%; width: min(680px, 100%); max-height: 100%;
   background: #161b22; color: #c9d1d9; border: 3px solid #58a6ff; border-radius: 6px;
   box-shadow: 0 0 0 3px #010409, 0 12px 32px rgba(1, 4, 9, 0.7); font: 14px/1.45 system-ui, sans-serif;
 }
@@ -454,10 +463,10 @@ html:has(.octo-fs), body:has(.octo-fs) { overscroll-behavior: none; }
 .octo-luciole-btn:hover, .octo-luciole-btn[aria-expanded="true"] { border-color: #ffe08a; }
 @media (prefers-reduced-motion: no-preference) { .octo-luciole-btn::after, .octo-luciole__fly { animation: octo-fly-glow 2.4s ease-in-out infinite; } }
 @keyframes octo-fly-glow { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
-.octo-luciole { display: none; position: absolute; inset: 0; z-index: 35; align-items: flex-start; justify-content: flex-end; box-sizing: border-box; padding: max(64px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgba(1, 4, 9, 0.45); }
+.octo-luciole { display: none; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 35; align-items: flex-start; justify-content: flex-end; box-sizing: border-box; padding: 64px 12px 12px 12px; padding: max(64px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: rgba(1, 4, 9, 0.45); }
 .octo-luciole.is-open { display: flex; }
 .octo-luciole__card {
-  box-sizing: border-box; display: flex; flex-direction: column; width: min(430px, 100%); max-height: 100%;
+  box-sizing: border-box; display: flex; flex-direction: column; width: 100%; width: min(430px, 100%); max-height: 100%;
   background: #161b22; color: #c9d1d9; border: 3px solid #ffe08a; border-radius: 8px;
   box-shadow: 0 0 0 3px #010409, 0 0 24px rgba(255, 224, 138, 0.25), 0 12px 32px rgba(1, 4, 9, 0.7); font: 15px/1.45 system-ui, sans-serif;
 }
