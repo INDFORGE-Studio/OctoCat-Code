@@ -1126,7 +1126,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             return (_f = e.data) !== null && _f !== void 0 ? _f : e;
         if (n)
             return (_g = n.data) !== null && _g !== void 0 ? _g : n;
-        if (document.fonts.check(`${64}px ${t}`))
+        if (Z_O[t] || (Z_O[t] = document.fonts.check(`${64}px ${t}`)))
             return t;
         if (Be() < 1)
             return null;
@@ -1307,13 +1307,17 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             W0[I0] = m0, W0[I0 + 1] = m0 + 1, W0[I0 + 2] = m0 + 3, W0[I0 + 3] = m0 + 1, W0[I0 + 4] = m0 + 2, W0[I0 + 5] = m0 + 3, N.vn = B + 32, N.in = I0 + 6;
     }
     /* rectangle uni sans arrondi ni contour (la moitié des dessins du jeu) */
-    function Z_r2(t, e, n, r, o, s, i, m) {
+    function Z_r2(t, e, n, r, o, s, i, m, V) {
         if (e <= 0 || n <= 0)
             return;
         let u = i ? ni(i) : a.gfx.defShader;
         if (!u || u instanceof ce)
             return;
         let c = _e(r || mt), p = (c.x + 1) * (e * -.5), b = (c.y + 1) * (n * -.5), l = a.gfx.transform.m, h = l[12], d = l[13];
+        if (V !== void 0) {
+            V instanceof E || (V = v(V));
+            l[12] += l[0] * V.x + l[4] * V.y, l[13] += l[1] * V.x + l[5] * V.y;
+        }
         (p !== 0 || b !== 0) && (l[12] += l[0] * p + l[4] * b, l[13] += l[1] * p + l[5] * b), Z_c(a.gfx.fixed || t), l[12] = h, l[13] = d;
         let C = ie(), g = ue(), x0 = Z_M[4] / C * 2 - 1, y0 = -Z_M[5] / g * 2 + 1, x1 = (e * Z_M[0] + Z_M[4]) / C * 2 - 1, y1 = -(e * Z_M[1] + Z_M[5]) / g * 2 + 1, x2 = (e * Z_M[0] + n * Z_M[2] + Z_M[4]) / C * 2 - 1, y2 = -(e * Z_M[1] + n * Z_M[3] + Z_M[5]) / g * 2 + 1, x3 = (n * Z_M[2] + Z_M[4]) / C * 2 - 1, y3 = -(n * Z_M[3] + Z_M[5]) / g * 2 + 1;
         if (x0 <= -1 && x1 <= -1 && x2 <= -1 && x3 <= -1 || x0 >= 1 && x1 >= 1 && x2 >= 1 && x3 >= 1 || y0 <= -1 && y1 <= -1 && y2 <= -1 && y3 <= -1 || y0 >= 1 && y1 >= 1 && y2 >= 1 && y3 >= 1)
@@ -1352,7 +1356,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         }
         return !0;
     }
-    var Z_F = !1, Z_Q = new q(0, 0, 1, 1);
+    var Z_O = {}, Z_F = !1, Z_Q = new q(0, 0, 1, 1);
     /* prévient les auditeurs d'un objet, seulement s'il y en a */
     function Z_g(t, e, n) { let r = t.handlers[e]; r && r.trigger(), r = a.game.objEvents.handlers[e], r && r.trigger(n); }
     /* tout ce dont dépend la mise en page d'un texte ; null = texte animé, à refaire à chaque image */
@@ -1367,8 +1371,19 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         let r = t.color;
         return { t: t.text + "", s: t.textSize, f: t.font, w: e.width && t.width, l: t.align, e: t.letterSpacing, n: t.lineSpacing, x: t.textTransform, y: n, c: r, r: r ? r.r : 0, g: r ? r.g : 0, b: r ? r.b : 0, o: t.opacity, a: t.anchor, h: t.shader, u: t.uniform };
     }
-    function Z_k(t, e, n) { if (!t)
-        return !1; let r = e.color; return t.t === e.text + "" && t.o === e.opacity && t.c === r && (!r || t.r === r.r && t.g === r.g && t.b === r.b) && t.s === e.textSize && t.f === e.font && t.w === (n.width && e.width) && t.l === e.align && t.e === e.letterSpacing && t.n === e.lineSpacing && t.x === e.textTransform && t.y === e.textStyles && t.a === e.anchor && t.h === e.shader && t.u === e.uniform; }
+    function Z_k(t, e, n, r) {
+        if (!t || t.t !== e.text + "" || t.s !== e.textSize || t.f !== e.font || t.w !== (n.width && e.width) || t.l !== e.align || t.e !== e.letterSpacing || t.n !== e.lineSpacing || t.x !== e.textTransform || t.y !== e.textStyles || t.a !== e.anchor || t.h !== e.shader || t.u !== e.uniform)
+            return !1;
+        let o = e.color, s = e.opacity;
+        if (t.o === s && t.c === o && (!o || t.r === o.r && t.g === o.g && t.b === o.b))
+            return !0;
+        if (t.x || t.y)
+            return !1;
+        /* seules la couleur ou l'opacité ont bougé (texte qui clignote) : la mise en page reste */
+        for (let i of r.chars)
+            i.color = o || j.WHITE, i.opacity = s === void 0 || s === null ? 1 : s;
+        return t.o = s, t.c = o, t.r = o ? o.r : 0, t.g = o ? o.g : 0, t.b = o ? o.b : 0, !0;
+    }
     function Pe(t) { var _d, _f, _g, _h; if (!t.pts)
         throw new Error('drawPolygon() requires property "pts".'); let e = t.pts.length; if (!(e < 3)) {
         if (ge(), X(t.pos), rt(t.scale), Ye(t.angle), X(t.offset), t.fill !== !1) {
@@ -1737,8 +1752,8 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         me();
     }
     function xe(t) { if (t.width === void 0 || t.height === void 0)
-        throw new Error('drawRect() requires property "width" and "height".'); if (!t.radius && !t.outline && !t.gradient && !t.angle && !t.scale && !t.pos && t.fill !== !1) {
-        Z_r2(t.fixed, t.width, t.height, t.anchor, t.color, t.opacity, t.shader, t.uniform);
+        throw new Error('drawRect() requires property "width" and "height".'); if (!t.radius && !t.outline && !t.gradient && !t.angle && !t.scale && t.fill !== !1) {
+        Z_r2(t.fixed, t.width, t.height, t.anchor, t.color, t.opacity, t.shader, t.uniform, t.pos);
         return;
     } if (t.width <= 0 || t.height <= 0)
         return; let e = t.width, n = t.height, o = _e(t.anchor || mt).add(1, 1).scale(new E(e, n).scale(-.5)), s = [new E(0, 0), new E(e, 0), new E(e, n), new E(0, n)]; if (t.radius) {
@@ -2192,7 +2207,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         } let b = n.anims[c]; if (b === void 0)
             throw new Error(`Anim not found: ${c}`); r && this.stop(), r = typeof b == "number" ? { name: c, timer: 0, loop: !1, pingpong: !1, speed: 0, frameIndex: 0, onEnd: () => { } } : { name: c, timer: 0, loop: (_f = (_d = p.loop) !== null && _d !== void 0 ? _d : b.loop) !== null && _f !== void 0 ? _f : !1, pingpong: (_h = (_g = p.pingpong) !== null && _g !== void 0 ? _g : b.pingpong) !== null && _h !== void 0 ? _h : !1, speed: (_l = (_j = p.speed) !== null && _j !== void 0 ? _j : b.speed) !== null && _l !== void 0 ? _l : 10, frameIndex: 0, onEnd: (_m = p.onEnd) !== null && _m !== void 0 ? _m : (() => { }) }, o = typeof b == "number" ? null : 1, this.frame = typeof b == "number" ? b : b.frames[0], this.trigger("animStart", c); }, stop() { if (!r)
             return; let c = r.name; r = null, this.trigger("animEnd", c); }, numFrames() { var _d; return (_d = n === null || n === void 0 ? void 0 : n.frames.length) !== null && _d !== void 0 ? _d : 0; }, getCurAnim() { return r; }, curAnim() { return r === null || r === void 0 ? void 0 : r.name; }, getAnim(c) { var _d; return (_d = n === null || n === void 0 ? void 0 : n.anims[c]) !== null && _d !== void 0 ? _d : null; }, hasAnim(c) { return !!this.getAnim(c); }, onAnimEnd(c) { return this.on("animEnd", c); }, onAnimStart(c) { return this.on("animStart", c); }, renderArea() { return new W(v(0), this.width, this.height); }, inspect() { return typeof t == "string" ? `sprite: "${t}"` : null; } }; }
-    function xa(t, e = {}) { var _d, _f; let i = null, m = null; function n(o) { var _d, _f; let s = i; if (!s || !Z_k(m, o, e)) {
+    function xa(t, e = {}) { var _d, _f; let i = null, m = null; function n(o) { var _d, _f; let s = i; if (!s || !Z_k(m, o, e, s)) {
         m = Z_n2(o, e), s = Ue(Object.assign(je(o), { text: o.text + "", size: o.textSize, font: o.font, width: e.width && o.width, align: o.align, letterSpacing: o.letterSpacing, lineSpacing: o.lineSpacing, transform: o.textTransform, styles: o.textStyles, indentAll: e.indentAll })), i = m && s.chars.length ? s : null;
     } return e.width || (o.width = s.width / (((_d = o.scale) === null || _d === void 0 ? void 0 : _d.x) || 1)), o.height = s.height / (((_f = o.scale) === null || _f === void 0 ? void 0 : _f.y) || 1), s; } let r = { id: "text", set text(o) { t = o, n(this), this.renderedText = $n(t).text; }, get text() { return t; }, textSize: (_d = e.size) !== null && _d !== void 0 ? _d : 36, font: e.font, width: (_f = e.width) !== null && _f !== void 0 ? _f : 0, height: 0, align: e.align, lineSpacing: e.lineSpacing, letterSpacing: e.letterSpacing, textTransform: e.transform, textStyles: e.styles, renderedText: t ? $n(t).text : "", add() { Nt(() => n(this)); }, draw() { He(n(this)); }, renderArea() { return new W(v(0), this.width, this.height); } }; return n(r), r; }
     function va(t, e) { return { id: "rect", width: t, height: e, draw() { it(Object.assign(je(this), { width: this.width, height: this.height })); }, renderArea() { return new W(v(0), this.width, this.height); }, inspect() { return `uvquad: (${Math.ceil(this.width)}w, ${Math.ceil(this.height)})h`; } }; }

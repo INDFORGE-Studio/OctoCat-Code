@@ -88,10 +88,11 @@ function Z_q(t,e,n,r,o,s,i,m,u,c,p,b,l,h,d,C,g,y,O){
   F[B+24]=x3,F[B+25]=y3,F[B+26]=u1,F[B+27]=v1,F[B+28]=c0,F[B+29]=c1,F[B+30]=c2,F[B+31]=c3,
   W0[I0]=m0,W0[I0+1]=m0+1,W0[I0+2]=m0+3,W0[I0+3]=m0+1,W0[I0+4]=m0+2,W0[I0+5]=m0+3,N.vn=B+32,N.in=I0+6}
 /* rectangle uni sans arrondi ni contour (la moitié des dessins du jeu) */
-function Z_r2(t,e,n,r,o,s,i,m){
+function Z_r2(t,e,n,r,o,s,i,m,V){
   if(e<=0||n<=0)return;
   let u=i?ni(i):a.gfx.defShader;if(!u||u instanceof ce)return;
   let c=_e(r||mt),p=(c.x+1)*(e*-.5),b=(c.y+1)*(n*-.5),l=a.gfx.transform.m,h=l[12],d=l[13];
+  if(V!==void 0){V instanceof E||(V=v(V));l[12]+=l[0]*V.x+l[4]*V.y,l[13]+=l[1]*V.x+l[5]*V.y}
   (p!==0||b!==0)&&(l[12]+=l[0]*p+l[4]*b,l[13]+=l[1]*p+l[5]*b),Z_c(a.gfx.fixed||t),l[12]=h,l[13]=d;
   let C=ie(),g=ue(),x0=Z_M[4]/C*2-1,y0=-Z_M[5]/g*2+1,x1=(e*Z_M[0]+Z_M[4])/C*2-1,y1=-(e*Z_M[1]+Z_M[5])/g*2+1,x2=(e*Z_M[0]+n*Z_M[2]+Z_M[4])/C*2-1,y2=-(e*Z_M[1]+n*Z_M[3]+Z_M[5])/g*2+1,x3=(n*Z_M[2]+Z_M[4])/C*2-1,y3=-(n*Z_M[3]+Z_M[5])/g*2+1;
   if(x0<=-1&&x1<=-1&&x2<=-1&&x3<=-1||x0>=1&&x1>=1&&x2>=1&&x3>=1||y0<=-1&&y1<=-1&&y2<=-1&&y3<=-1||y0>=1&&y1>=1&&y2>=1&&y3>=1)return;
@@ -119,7 +120,7 @@ function Z_o(t){let e=a.game.defaultLayerIndex,n=-Infinity,r=-Infinity;
 exports.edits = [
   // Rectangle simple : chemin court.
   [`function xe(t){if(t.width===void 0||t.height===void 0)throw new Error('drawRect() requires property "width" and "height".');`,
-    `function xe(t){if(t.width===void 0||t.height===void 0)throw new Error('drawRect() requires property "width" and "height".');if(!t.radius&&!t.outline&&!t.gradient&&!t.angle&&!t.scale&&!t.pos&&t.fill!==!1){Z_r2(t.fixed,t.width,t.height,t.anchor,t.color,t.opacity,t.shader,t.uniform);return}`],
+    `function xe(t){if(t.width===void 0||t.height===void 0)throw new Error('drawRect() requires property "width" and "height".');if(!t.radius&&!t.outline&&!t.gradient&&!t.angle&&!t.scale&&t.fill!==!1){Z_r2(t.fixed,t.width,t.height,t.anchor,t.color,t.opacity,t.shader,t.uniform,t.pos);return}`],
   [`draw(){xe(Object.assign(je(this),{width:this.width,height:this.height,radius:this.radius,fill:n.fill}))}`,
     `draw(){let t=this.radius,e=this.outline;if(!t&&!e&&n.fill!==!1&&this.width!==void 0&&this.height!==void 0){Z_r2(void 0,this.width,this.height,this.anchor,this.color,this.opacity,this.shader,this.uniform);return}xe(Object.assign(je(this),{width:this.width,height:this.height,radius:t,fill:n.fill}))}`],
   // Dessin d'une image.
@@ -137,10 +138,12 @@ exports.edits = [
   [`ze=class{handlers={};registers={};on(e,n){return`, `ze=class{handlers={};registers={};on(e,n){return e==="fixedUpdate"&&(Z_F=!0),`],
   [`function gt(){y.root.fixedUpdate()}`, `function gt(){Z_F&&y.root.fixedUpdate()}`],
   // Texte : remis en page seulement quand quelque chose a changé.
-  [`function n(o){let s=Ue(Object.assign(je(o),{`, `let i=null,m=null;function n(o){let s=i;if(!s||!Z_k(m,o,e)){m=Z_n2(o,e),s=Ue(Object.assign(je(o),{`],
+  [`function n(o){let s=Ue(Object.assign(je(o),{`, `let i=null,m=null;function n(o){let s=i;if(!s||!Z_k(m,o,e,s)){m=Z_n2(o,e),s=Ue(Object.assign(je(o),{`],
   [`styles:o.textStyles,indentAll:e.indentAll}));return e.width`, `styles:o.textStyles,indentAll:e.indentAll})),i=m&&s.chars.length?s:null}return e.width`],
   // Les tampons tournent : leur description est redonnée à chaque envoi (KAPLAY la retenait du premier, et le reste du décor disparaissait).
   [`if(Ln(V,s))return;s=V;`, ``],
+  // La police est là une fois pour toutes : ne pas le redemander au navigateur à chaque texte.
+  ["if(document.fonts.check(`${64}px ${t}`))return t;", "if(Z_O[t]||(Z_O[t]=document.fonts.check(`${64}px ${t}`)))return t;"],
   // Le blanc : un petit carré blanc dans l'image des lettres, pour dessiner lettres et rectangles d'un seul envoi.
   [`new E(0),maxHeight:0,outline:R.outline};`, `new E(0),maxHeight:0,outline:R.outline};if(!Qr[A]){let x=V.font.tex,w=x.width-8,S=x.height-8;x.update(new ImageData(new Uint8ClampedArray(256).fill(255),8,8),w,S),x.white=[(w+4)/x.width,(S+4)/x.height]}`],
   [`let p=new Yn(e,en,us,cs),`, `let p=new Yn(e,en,us,cs);p.plain=i;let `],
@@ -151,11 +154,17 @@ exports.edits = [
 
 /** Ajouts qui servent aux remplacements ci-dessus. */
 exports.added += `
-var Z_F=!1,Z_Q=new q(0,0,1,1);
+var Z_O={},Z_F=!1,Z_Q=new q(0,0,1,1);
 /* prévient les auditeurs d'un objet, seulement s'il y en a */
 function Z_g(t,e,n){let r=t.handlers[e];r&&r.trigger(),r=a.game.objEvents.handlers[e],r&&r.trigger(n)}
 /* tout ce dont dépend la mise en page d'un texte ; null = texte animé, à refaire à chaque image */
 function Z_n2(t,e){if(typeof t.textTransform=="function")return null;let n=t.textStyles;if(n)for(let o in n)if(typeof n[o]=="function")return null;
   let r=t.color;return{t:t.text+"",s:t.textSize,f:t.font,w:e.width&&t.width,l:t.align,e:t.letterSpacing,n:t.lineSpacing,x:t.textTransform,y:n,c:r,r:r?r.r:0,g:r?r.g:0,b:r?r.b:0,o:t.opacity,a:t.anchor,h:t.shader,u:t.uniform}}
-function Z_k(t,e,n){if(!t)return!1;let r=e.color;return t.t===e.text+""&&t.o===e.opacity&&t.c===r&&(!r||t.r===r.r&&t.g===r.g&&t.b===r.b)&&t.s===e.textSize&&t.f===e.font&&t.w===(n.width&&e.width)&&t.l===e.align&&t.e===e.letterSpacing&&t.n===e.lineSpacing&&t.x===e.textTransform&&t.y===e.textStyles&&t.a===e.anchor&&t.h===e.shader&&t.u===e.uniform}
+function Z_k(t,e,n,r){
+  if(!t||t.t!==e.text+""||t.s!==e.textSize||t.f!==e.font||t.w!==(n.width&&e.width)||t.l!==e.align||t.e!==e.letterSpacing||t.n!==e.lineSpacing||t.x!==e.textTransform||t.y!==e.textStyles||t.a!==e.anchor||t.h!==e.shader||t.u!==e.uniform)return!1;
+  let o=e.color,s=e.opacity;if(t.o===s&&t.c===o&&(!o||t.r===o.r&&t.g===o.g&&t.b===o.b))return!0;
+  if(t.x||t.y)return!1;
+  /* seules la couleur ou l'opacité ont bougé (texte qui clignote) : la mise en page reste */
+  for(let i of r.chars)i.color=o||j.WHITE,i.opacity=s===void 0||s===null?1:s;
+  return t.o=s,t.c=o,t.r=o?o.r:0,t.g=o?o.g:0,t.b=o?o.b:0,!0}
 `;
