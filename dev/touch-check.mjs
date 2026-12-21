@@ -1,6 +1,6 @@
 // Jeu au doigt : `npm run build && node dev/touch-check.mjs [appareil…]`. Vrais touchers (protocole de Chromium, pas des clics ni des appels au code) :
 // l'écran de chargement s'affiche, TOUCHER l'accueil lance la partie, puis chaque bouton du trajet est visible, non recouvert et agit vraiment
-// (plateformes et arène), couché et debout. devices-check.mjs regardait seulement si les boutons étaient là : la panne de Noël 2026 est passée au travers.
+// (plateformes et arène), couché et debout. LIVE=<adresse du site> : la même chose sur le site en ligne. devices-check.mjs regardait seulement si les boutons étaient là : la panne de Noël 2026 est passée au travers.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -20,7 +20,7 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(f).pipe(res);
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const URL_BASE = `http://127.0.0.1:${server.address().port}${BASE}`;
+const URL_BASE = process.env.LIVE || `http://127.0.0.1:${server.address().port}${BASE}`;
 const DEVICES = { "telephone-couche": [844, 390], "telephone-debout": [390, 844], "petit-debout": [320, 568], "tablette-couchee": [1180, 820], "tablette-debout": [820, 1180], "vieil-ipad": [1024, 768], "vieux-telephone": [568, 320] };
 const OLD = /^vieux?/; // imite un appareil d'avant iOS 13 : ni événements « pointer », ni ResizeObserver, ni gap / inset… (voir compat.js)
 const names = process.argv.slice(2).filter((a) => DEVICES[a]);
@@ -78,7 +78,7 @@ async function check(name) {
     }
     ok(`trajet ${level} : chaque bouton agit`, !dead.length, dead.join(", "));
   }
-  if (name === "telephone-couche") {
+  if (name === "telephone-couche" && !process.env.LIVE) {
     await page.goto("about:blank"); failOnce = true;
     await page.goto(URL_BASE, { waitUntil: "commit" });
     ok("un raté « 503 » du serveur est rattrapé tout seul", await page.waitForSelector('html[data-octo-scene="hub"]', { timeout: 20000 }).then(() => true, () => false));

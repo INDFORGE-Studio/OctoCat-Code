@@ -32,6 +32,7 @@ const stored = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("octocat-
 const inScene = (p) => p.evaluate(() => document.documentElement.getAttribute("data-octo-scene"));
 
 async function run(label, opts) {
+  if (process.argv.length > 2 && !process.argv.includes(label)) return; // `node dev/grange-check.mjs mac` : un seul appareil
   const touch = !!opts.hasTouch;
   const ctx = await browser.newContext(opts);
   const page = await ctx.newPage();
@@ -74,6 +75,7 @@ async function run(label, opts) {
   await page.keyboard.press("Enter");
   await wait(page, 500);
   p = await pts(page);
+  for (let t = 0; t < 40 && p.lit !== p.lights; t++) { await wait(page, 200); p = await pts(page); } // les ampoules s'allument une à une
   check(p.lit === p.lights, label + " : le sapin est allumé");
   await shot(page, label + "-5-tree");
   // 3b. Papa, Maman et le chat roux réagissent au clic (trois numéros chacun)
@@ -81,8 +83,10 @@ async function run(label, opts) {
     for (let n = 0; n < 3; n++) {
       p = await pts(page);
       await page.mouse.click(p[who].x, p[who].y);
-      await wait(page, 150); // Maman bat la mesure : l'image change toutes les 0,3 s, on regarde tôt
-      const f = (await pts(page)).frames[who];
+      // l'image change vite (Maman bat la mesure toutes les 0,3 s) : on regarde souvent. Écran simulé très lent (Mac Retina) : le numéro d'avant
+      // peut ne pas être fini et le clic est ignoré, comme prévu : on reclique toutes les 1,5 s, 9 s au plus.
+      let f = 0;
+      for (let t = 1; t < 180 && f === 0; t++) { if (t % 30 === 0) await page.mouse.click(p[who].x, p[who].y); await wait(page, 50); f = (await pts(page)).frames[who]; }
       check(f !== 0, label + " : " + who + " fait son numéro " + (n + 1) + " (image " + f + ")");
       if (n === 0) await shot(page, label + "-5b-" + who);
       await wait(page, 2400);
