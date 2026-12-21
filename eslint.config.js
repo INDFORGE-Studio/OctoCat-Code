@@ -5,7 +5,7 @@ import globals from "globals";
 const noEval = { "no-eval": "error", "no-implied-eval": "error", "no-new-func": "error" };
 
 export default [
-  { ignores: ["docs/javascripts/vendor/**", "site/**", "node_modules/**", "dev/shots/**"] },
+  { ignores: ["docs/javascripts/vendor/**", "dev/vendor/**", "site/**", "node_modules/**", "dev/shots/**"] },
   js.configs.recommended,
   {
     files: ["docs/javascripts/**/*.js"],
@@ -21,7 +21,7 @@ export default [
     rules: noEval
   },
   {
-    files: ["dev/**/*.mjs", "dev/**/*.js", "eslint.config.js"],
+    files: ["dev/**/*.mjs", "dev/**/*.cjs", "dev/**/*.js", "eslint.config.js"],
     languageOptions: { sourceType: "module", globals: { ...globals.node, ...globals.browser } },
     rules: noEval
   }

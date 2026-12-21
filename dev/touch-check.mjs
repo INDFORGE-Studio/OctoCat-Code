@@ -21,15 +21,22 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const URL_BASE = `http://127.0.0.1:${server.address().port}${BASE}`;
-const DEVICES = { "telephone-couche": [844, 390, 3], "telephone-debout": [390, 844, 3], "petit-debout": [320, 568, 2], "tablette-couchee": [1180, 820, 2], "tablette-debout": [820, 1180, 2] };
+const DEVICES = { "telephone-couche": [844, 390], "telephone-debout": [390, 844], "petit-debout": [320, 568], "tablette-couchee": [1180, 820], "tablette-debout": [820, 1180], "vieil-ipad": [1024, 768], "vieux-telephone": [568, 320] };
+const OLD = /^vieux?/; // imite un appareil d'avant iOS 13 : ni événements « pointer », ni ResizeObserver, ni gap / inset… (voir compat.js)
 const names = process.argv.slice(2).filter((a) => DEVICES[a]);
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const bad = [];
 
 async function check(name) {
-  const [w, h, dpr] = DEVICES[name], lines = [], errors = [];
+  const [w, h] = DEVICES[name], lines = [], errors = [];
   const ok = (what, cond, extra = "") => { lines.push(`${cond ? "✓" : "✗"} ${name} : ${what} ${extra}`); if (!cond) bad.push(`${name} : ${what} ${extra}`); };
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: true, hasTouch: true });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, // le rendu est logiciel ici : une définition réelle ferait tourner le jeu à 1 image/s
+    isMobile: true, hasTouch: true });
+  if (OLD.test(name)) await ctx.addInitScript(() => {
+    ["pointerdown", "pointermove", "pointerup", "pointercancel", "lostpointercapture"].forEach((t) => window.addEventListener(t, (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }, true));
+    delete window.PointerEvent; delete window.ResizeObserver; delete Element.prototype.setPointerCapture; delete Array.prototype.at; delete String.prototype.replaceAll;
+    window.webkitAudioContext = window.AudioContext; delete window.AudioContext;
+  });
   const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
   page.on("pageerror", (e) => errors.push(e.message));
   const down = (x, y) => cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
@@ -56,14 +63,16 @@ async function check(name) {
     const btns = await page.evaluate(() => [...document.querySelectorAll(".octo-pad__btn")].map((e) => { const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return { n: e.getAttribute("aria-label"), x, y, free: [[x, y], [r.x + 8, y], [r.right - 8, y], [x, r.y + 8], [x, r.bottom - 8]].every(([a, b]) => document.elementFromPoint(a, b) === e), inside: r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, big: r.width >= 44 && r.height >= 44 }; }));
     const wrong = btns.filter((b) => !b.free || !b.inside || !b.big);
     ok(`trajet ${level} : ${btns.length} boutons libres, entiers, assez grands`, btns.length >= 5 && !wrong.length, wrong.map((b) => b.n).join(", "));
-    const state = () => page.evaluate(() => { const s = window.OctoPlay.current.sim, p = s.player; return { x: p.x, y: p.y, jz: p.jz || 0, atk: (p.swing || 0) + (p.atk ? 1 : 0), dog: s.dog.state, shots: (s.shots || s.shurikens || []).length }; });
-    const acts = { Droite: (a, z) => z.x > a.x + 1, Gauche: (a, z) => z.x < a.x - 1, Haut: (a, z) => z.y < a.y - 1, Bas: (a, z) => z.y > a.y + 1, Sauter: (a, z) => z.y < a.y - 3 || z.jz !== 0, Attaquer: (a, z) => z.atk > 0, "Appeler Laita": (a, z) => z.dog !== "follow" };
+    const state = () => page.evaluate(() => { const s = window.OctoPlay.current.sim, p = s.player; return { x: p.x, y: p.y, jz: p.jz || 0, atk: (p.swing || 0) + (p.atk ? 1 : 0), dog: s.dog.state, bark: s.bark || 0, shots: (s.shots || s.shurikens || []).length }; });
+    const acts = { Droite: (a, z) => z.x > a.x + 1, Gauche: (a, z) => z.x < a.x - 1, Haut: (a, z) => z.y < a.y - 1, Bas: (a, z) => z.y > a.y + 1, Sauter: (a, z) => z.y < a.y - 3 || z.jz !== 0, Attaquer: (a, z) => z.atk > 0, "Appeler Laita": (a, z) => z.dog !== "follow" || z.bark > a.bark };
+    // sans monstre à portée, Laïta aboie seulement : on compte ses aboiements
+    await page.evaluate(() => { const M = window.OctoMusic, f = M.sfx, s = window.OctoPlay.current.sim; M.sfx = function (n) { if (n === "bark") s.bark = (s.bark || 0) + 1; return f.apply(M, arguments); }; });
     const dead = [];
     for (const n of ["Droite", "Gauche", "Haut", "Bas", "Sauter", "Attaquer", "Appeler Laita"]) {
       const b = btns.find((q) => q.n === n); if (!b) continue;
       const a = await state(); let hit = false;
       await down(b.x, b.y);
-      for (let i = 0; i < 30 && !hit; i++) { await page.waitForTimeout(40); hit = acts[n](a, await state()); }
+      for (let i = 0; i < 75 && !hit; i++) { await page.waitForTimeout(40); hit = acts[n](a, await state()); }
       await up(); if (!hit) dead.push(n);
       await page.waitForTimeout(n === "Sauter" ? 900 : 120);
     }
@@ -78,7 +87,9 @@ async function check(name) {
   await ctx.close();
   console.log(lines.join("\n"));
 }
-await Promise.all((names.length ? names : Object.keys(DEVICES)).map((n) => check(n).catch((e) => { bad.push(`${n} : ${e.message.slice(0, 300)}`); })));
+const todo = names.length ? names : Object.keys(DEVICES);
+const worker = async () => { for (let n; (n = todo.shift()); ) await check(n).catch((e) => { bad.push(`${n} : ${e.message.slice(0, 300)}`); }); };
+await Promise.all([worker(), worker()]); // deux à la fois : plus, le jeu rame et le test devient aléatoire
 await browser.close(); server.close();
 if (bad.length) { console.error("\nÀ corriger :\n" + bad.join("\n")); process.exit(1); }
 console.log("\nLe jeu se joue au doigt sur tous les appareils.");

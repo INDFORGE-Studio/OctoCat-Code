@@ -76,6 +76,11 @@ def prune_unused_theme_assets(site: Path, pages: list[Path], base: str) -> int:
     return removed
 
 
+# Syntax or methods that older phones and tablets reject; a look-behind or a class field is a *syntax error* there: no game at all.
+# KAPLAY is converted once by dev/kaplay-es2017.cjs; this guard stops a build that would bring such code back.
+TOO_NEW = re.compile(r"\(\?<[=!]|(?:&&|\|\||\?\?)=[^=]|\.at\(|\.replaceAll\(|Object\.hasOwn\(|structuredClone\(")
+
+
 def bundle_scripts(site: Path, pages: list[Path], base: str) -> int:
     """Join the game scripts of every page into one file, in page order, and drop the separate files.
 
@@ -91,6 +96,9 @@ def bundle_scripts(site: Path, pages: list[Path], base: str) -> int:
             path = unquote(urlparse(url).path)
             files.append((site / path[len(base):] if path.startswith(base) else page.parent / path).resolve())
         code = "\n;\n".join(f.read_text(encoding="utf-8") for f in files) + "\n"
+        recent = TOO_NEW.search(code)
+        if recent:
+            raise SystemExit(f"postbuild: too recent for older phones: {code[max(0, recent.start() - 60):recent.end() + 40]!r}")
         name = f"javascripts/game-{hashlib.sha256(code.encode()).hexdigest()[:10]}.js"
         (site / name).write_bytes(code.encode("utf-8"))
         html = page.read_text(encoding="utf-8")

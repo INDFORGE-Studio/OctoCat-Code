@@ -53,11 +53,10 @@
 {% endblock %}
 
 {% block container %}
-  <div class="octo-boot" role="status">OCTOCAT-CODE<small>Le jeu arrive…</small></div>
+  <div class="octo-boot" role="status">OCTOCAT-CODE<small>Le jeu arrive…</small><noscript><small>JavaScript est coupé dans ce navigateur. Il n'y a rien à télécharger : réactive-le dans les réglages du navigateur (ou ouvre le jeu dans Chrome ou Firefox), puis recharge la page.</small></noscript></div>
   <div class="octo-fs">
     <h1 class="octo-sr">{{ config.site_name }}</h1>
     <div class="octo-scene" data-fullscreen></div>
-    <noscript><p class="octo-sr">Ce jeu nécessite JavaScript.</p></noscript>
     <div class="octo-sr">{{ page.content }}</div>
   </div>
 {% endblock %}
