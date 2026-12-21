@@ -76,6 +76,38 @@ def prune_unused_theme_assets(site: Path, pages: list[Path], base: str) -> int:
     return removed
 
 
+def bundle_scripts(site: Path, pages: list[Path], base: str) -> int:
+    """Join the game scripts of every page into one file, in page order, and drop the separate files.
+
+    40+ requests made the first visit slow, and a single failed one (GitHub Pages sometimes answers 503) broke the game.
+    The name carries a content hash, so a cached page can never run with another version's code."""
+    lists = {page: SCRIPT.findall(page.read_text(encoding="utf-8")) for page in pages}
+    joined: set[Path] = set()
+    for page, urls in lists.items():
+        if len(urls) < 2:
+            continue
+        files = []
+        for url in urls:
+            path = unquote(urlparse(url).path)
+            files.append((site / path[len(base):] if path.startswith(base) else page.parent / path).resolve())
+        code = "\n;\n".join(f.read_text(encoding="utf-8") for f in files) + "\n"
+        name = f"javascripts/game-{hashlib.sha256(code.encode()).hexdigest()[:10]}.js"
+        (site / name).write_bytes(code.encode("utf-8"))
+        html = page.read_text(encoding="utf-8")
+        first = re.search(r'<script\b[^>]*?\bsrc="[^"]+"[^>]*>\s*</script>', html)
+        html = html[:first.start()] + "@@GAME@@" + html[first.end():]
+        html = re.sub(r'\s*<script\b[^>]*?\bsrc="[^"]+"[^>]*>\s*</script>', "", html)
+        prefix = base if urls[0].startswith("/") else "../" * len(page.relative_to(site).parent.parts)
+        page.write_bytes(html.replace("@@GAME@@", f'<script src="{prefix}{name}"></script>').encode("utf-8"))
+        joined.update(files)
+    for f in joined:
+        f.unlink()
+    for d in sorted((p for p in (site / "javascripts").rglob("*") if p.is_dir()), reverse=True):
+        if not any(d.iterdir()):
+            d.rmdir()
+    return len(joined)
+
+
 def stamp_service_worker(site: Path) -> list[str]:
     """Write the precache list and a content-hash version into sw.js; return problems (empty = OK).
 
@@ -111,6 +143,9 @@ def main(root: str) -> int:
         print(f"postbuild: no HTML found in {site}")
         return 1
 
+    joined = bundle_scripts(site, pages, base)
+    if joined:
+        print(f"postbuild: joined {joined} scripts into one file per page set")
     removed = prune_unused_theme_assets(site, pages, base)
     if removed:
         print(f"postbuild: removed {removed} unused theme files (scripts, styles, search, source maps)")

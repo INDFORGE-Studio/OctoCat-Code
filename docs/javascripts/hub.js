@@ -43,7 +43,8 @@
       k.add([k.text("APPRENDS A CODER EN T'AMUSANT", { size: fsz(11), font: "monospace" }), k.pos(cx, tagY + 1), k.anchor("center"),
         k.color(rgb("#f0f6fc")), k.fixed(), k.z(32)]);
       // invite : bandeau sombre presque opaque, filets or, ombre portée ; la lueur pulse sans jamais devenir illisible
-      var promptTxt = "[ CLIQUE = COMMENCER ]";
+      var byTouch = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      var promptTxt = byTouch ? "[ TOUCHE = COMMENCER ]" : "[ CLIQUE = COMMENCER ]";
       var tw; // encadré à la taille du texte
       try { tw = k.formatText({ text: promptTxt, size: fsz(12), font: "monospace" }).width; } catch { tw = 0; }
       if (!tw || !isFinite(tw)) tw = promptTxt.length * fsz(12) * 0.62;
@@ -108,7 +109,11 @@
         return { x: r.left + p.x * f, y: r.top + p.y * f };
       };
       var overHouse = false;
-      function onHouseDown(e) { if (!(e.pointerType === "mouse" && e.button !== 0) && houseHit(e)) goHouse(); }
+      // Au doigt, KAPLAY n'envoie pas de clic (touchToMouse: false) : c'est donc ici que toucher l'écran lance la partie (k.onClick, plus bas, ne vaut que pour la souris).
+      function onHouseDown(e) {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        if (houseHit(e)) goHouse(); else if (e.pointerType !== "mouse") enter();
+      }
       function onHouseMove(e) { if (e.pointerType !== "mouse") return; var now = houseHit(e); if (now !== overHouse) { overHouse = now; canvas.style.cursor = now ? "pointer" : ""; } }
       canvas.addEventListener("pointerdown", onHouseDown); canvas.addEventListener("pointermove", onHouseMove);
       var laitaShadow = sc.shadow(LX, 0.6);

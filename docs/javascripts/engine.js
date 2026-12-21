@@ -773,11 +773,16 @@
     canvas.style.width = "100%"; canvas.style.height = "100%";
     var rawShake = k.shake; // « secousses de l'écran » : réglable dans le menu ⚙
     k.shake = function (n) { if (!window.OctoSettings || window.OctoSettings.get("shake")) rawShake.call(k, n); };
-    window.OctoSprites.registerAll(k);
-    if (window.OctoSprites.registerRun) window.OctoSprites.registerRun(k);
-    if (window.OctoSprites.registerWorlds) window.OctoSprites.registerWorlds(k); // décors des mondes 2 (Python) et 3 (JavaScript)
-    if (window.OctoSprites.registerSpace) window.OctoSprites.registerSpace(k); // sprites de l'invasion de l'espace et du serpent
-    if (window.OctoSprites.registerGrange) window.OctoSprites.registerGrange(k); // la grange et ses cadeaux (cadeau de Noël)
+    // Démarrage rapide : on ne dessine d'abord que ce que l'accueil montre (sur un téléphone, tout dessiner prenait plusieurs secondes d'écran vide).
+    // Le reste est dessiné en arrière-plan, un paquet à la fois, une fois l'accueil affiché ; `drawAll` finit le travail d'un coup avant toute autre scène.
+    var S = window.OctoSprites, prog = window.OctoProgress, skin0 = prog ? prog.skin() : 0, world0 = prog && prog.world ? prog.world() : 0;
+    var others = [0, 1, 2, 3, 4].filter(function (n) { return n !== skin0; });
+    S.registerAll(k, skin0); S.registerRunHome(k, [skin0]); S.registerHouse(k);
+    var toDraw = [S.registerRunRest, S.registerCity, S.registerWorlds, S.registerSpace, S.registerGrangeInside]; // S.registerWorlds : décors des mondes 2 (Python) et 3 (JavaScript)
+    others.forEach(function (n) { toDraw.push(function (kk) { S.registerSkins(kk, [n]); S.registerLaita(kk, [n]); }); });
+    if (world0 > 0) { toDraw.splice(toDraw.indexOf(S.registerWorlds), 1); S.registerWorlds(k); } // l'accueil a déjà le décor de ce monde
+    function drawAll() { while (toDraw.length) toDraw.shift()(k); }
+    function drawLater() { if (!toDraw.length) return; toDraw.shift()(k); window.setTimeout(drawLater, 60); }
     // apparences : « octo » et « laita » deviennent « octo-sN » / « laita-sN » selon le tour (N = 0 à 4), lu au moment où l'objet est créé ;
     // le monde en cours (un langage = un monde) change le décor : « sky » devient « sky-w1 » (Python) ou « sky-w2 » (JavaScript)
     var rawSprite = k.sprite, skinMemo = null, worldMemo = null, worldNames = window.OctoSprites.worldSprites || {};
@@ -823,6 +828,7 @@
       if (!document.hidden && s !== "none" && s !== "running") window.setTimeout(function () { if (m.ready && !m.ready()) armAudio(); }, 300);
     });
 
+    var started = false;
     var P = window.OctoProgress, cur = { name: null, def: null, ctrl: null }, busy = false;
     var homeUrl = host.getAttribute("data-home"), forcedStart = host.getAttribute("data-start"); // page 404 : scène imposée, retour au jeu par une vraie adresse
     if (/[?&]unlock=all\b/.test(window.location.search)) P.unlockAll();
@@ -836,6 +842,8 @@
       if (m && !P.isUnlocked(parseInt(m[1], 10))) { name = "hub"; target = "hub"; m = null; }
       else if (m && levels[m[1]] && levels[m[1]].run && !(opts && opts.skip)) target = "run" + m[1];
       busy = false;
+      if (started || target !== "hub") drawAll(); else window.setTimeout(drawLater, 500); // l'accueil d'abord, le reste des dessins ensuite
+      if (!started) { started = true; var splash = document.querySelector(".octo-boot"); if (splash) splash.remove(); }
       document.documentElement.setAttribute("data-octo-scene", name); // le menu ⚙ s'en sert (bouton « Accueil » seulement hors de l'accueil)
       if (name !== "notfound") { try { window.history.replaceState(null, "", name === "hub" ? window.location.pathname : "#" + name); } catch { /* ignoré */ } }
       k.go(target);
