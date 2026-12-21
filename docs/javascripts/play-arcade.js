@@ -126,9 +126,9 @@
       hurtFlash = Math.max(0, hurtFlash - dt); flash.opacity = hurtFlash * 0.35;
       var dg = sim.dog, ready = dg.cd <= 0;
       dogBar.width = Math.max(1, 60 * (1 - Math.min(1, dg.cd / Sim.CFG.dogCooldown)));
-      // boutons tactiles à l'écran : la jauge de Laita monte au-dessus d'eux (sinon le bouton ◀ la recouvre)
-      var gy = pad.visible() ? Math.ceil(86 * VH / Math.max(1, k.canvas.clientHeight || VH)) : 0;
-      dogTxt.pos.y = VH - 38 - gy; dogBg.pos.y = VH - 27 - gy; dogBar.pos.y = VH - 27 - gy;
+      // boutons tactiles à l'écran : la jauge de Laita se pousse (sinon ils la recouvrent)
+      var ga = pad.gauge(k.canvas, VW, VH);
+      dogTxt.pos.x = dogBg.pos.x = dogBar.pos.x = ga.x; dogTxt.pos.y = VH - 38 - ga.up; dogBg.pos.y = dogBar.pos.y = VH - 27 - ga.up;
       dogBar.color = rgb(ready ? "#7ee787" : "#8b949e"); dogTxt.text = ready ? "LAITA PRETE" : "LAITA"; dogTxt.color = rgb(ready ? "#7ee787" : "#c9d1d9");
       var starOn = p.star > 0, powOn = p.power > 0;
       starTxt.opacity = starOn ? 1 : 0; starBar.opacity = starOn ? 1 : 0;
@@ -315,7 +315,7 @@
     var cs = clamp(Math.floor(Math.min((VW - 16) / sim.cols, (VH - 74) / sim.rows)), 10, 20); // taille d'une case : l'arène tient toujours à l'écran
     var AW = cs * sim.cols, AH = cs * sim.rows, ox = Math.floor((VW - AW) / 2), oy = Math.floor(48 + (VH - 48 - 26 - AH) / 2);
     return frame(k, h, def, hooks, {
-      sim: sim, throwBtn: false, pad: { jump: false, attack: false },
+      sim: sim, throwBtn: false, pad: { jump: false, attack: false, diagonals: false },
       hint: function (S) {
         var f = function (a, n) { return S.hintFor(a, n); };
         return f("left", 1) + "/" + f("right", 1) + "/" + f("up", 1) + "/" + f("down", 1) + ": DIRIGER   " + f("dog", 2) + ": LAITA (FIGE LES GLITCH)";

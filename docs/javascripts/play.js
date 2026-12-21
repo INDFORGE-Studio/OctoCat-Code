@@ -152,6 +152,40 @@
     };
   }
 
+  /** Croix de déplacement, sous le pouce gauche : on appuie n'importe où dessus et on glisse d'une direction à l'autre sans lever le doigt.
+   *  diagonals : entre deux flèches, les deux sont tenues (arène) ; sinon une seule à la fois (serpent). */
+  function createCross(input, diagonals) {
+    var box = el("div", "octo-pad__cross"), ARROWS = { up: ["▲", "Haut"], left: ["◀", "Gauche"], right: ["▶", "Droite"], down: ["▼", "Bas"] };
+    var names = Object.keys(ARROWS), arrows = {}, held = {}, finger = null;
+    names.forEach(function (a) {
+      var b = el("button", "octo-pad__btn octo-pad__btn--" + a, ARROWS[a][0]);
+      b.type = "button"; b.setAttribute("aria-label", ARROWS[a][1]);
+      arrows[a] = b; box.appendChild(b);
+    });
+    function hold(on) {
+      names.forEach(function (a) {
+        if (!!on[a] === !!held[a]) return;
+        held[a] = !!on[a]; input.setPad(a, held[a]); arrows[a].classList.toggle("is-down", held[a]);
+      });
+    }
+    function aim(e) {
+      e.preventDefault();
+      var r = box.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2;
+      var ax = Math.abs(dx), ay = Math.abs(dy), on = {}, share = diagonals ? 0.45 : 1;
+      if (Math.max(ax, ay) < r.width * 0.08) return; // plein centre : on garde la direction
+      if (ax >= ay * share && (diagonals || ax >= ay)) on[dx < 0 ? "left" : "right"] = true;
+      if (ay >= ax * share && (diagonals || ay > ax)) on[dy < 0 ? "up" : "down"] = true;
+      hold(on);
+    }
+    box.addEventListener("pointerdown", function (e) { finger = e.pointerId; if (box.setPointerCapture) box.setPointerCapture(finger); aim(e); });
+    box.addEventListener("pointermove", function (e) { if (e.pointerId === finger) aim(e); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) {
+      box.addEventListener(ev, function (e) { if (e.pointerId === finger) { finger = null; hold({}); } });
+    });
+    box.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    return box;
+  }
+
   function createPad(host, input, brawl, shuriken, opts) {
     opts = opts || {}; // opts.jump / opts.attack = false : pas ce bouton (serpent, invasion) ; opts.attackLabel : son dessin
     var wrap = el("div", "octo-pad");
@@ -165,9 +199,9 @@
       return b;
     }
     var left = el("div", "octo-pad__side octo-pad__side--left"), right = el("div", "octo-pad__side octo-pad__side--right");
-    left.appendChild(btn("◀", "left", "", "Gauche"));
-    left.appendChild(btn("▶", "right", "", "Droite"));
-    if (brawl) { left.appendChild(btn("▲", "up", "octo-pad__btn--up", "Haut")); left.appendChild(btn("▼", "down", "octo-pad__btn--down", "Bas")); }
+    var cross = brawl && opts.updown !== false;
+    if (cross) left.appendChild(createCross(input, opts.diagonals !== false));
+    else { left.appendChild(btn("◀", "left", "", "Gauche")); left.appendChild(btn("▶", "right", "", "Droite")); }
     if (opts.jump !== false) right.appendChild(btn("⤒", "jump", "octo-pad__btn--round", "Sauter"));
     if (opts.attack !== false) right.appendChild(btn(opts.attackLabel || "⚔", "attack", "octo-pad__btn--round octo-pad__btn--hot", opts.attackAria || "Attaquer"));
     if (shuriken) right.appendChild(btn("★", "throw", "octo-pad__btn--round", "Lancer un shuriken"));
@@ -177,10 +211,19 @@
     var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches), touched = false;
     function onTouch() { touched = true; refresh(); }
     function visible() { var S = settings(), m = S ? S.get("pad") : "auto"; return m === "on" || (m === "auto" && (coarse || touched)); }
-    function refresh() { wrap.classList.toggle("is-on", visible()); }
+    function refresh() { wrap.classList.toggle("is-on", visible()); spot = null; }
     refresh();
     window.addEventListener("touchstart", onTouch, { once: true, passive: true });
-    return { refresh: refresh, visible: visible, destroy: function () { window.removeEventListener("touchstart", onTouch); wrap.remove(); } };
+    /** Place de la jauge de Laita, pour que les boutons ne la recouvrent pas : à droite de la croix, sinon au-dessus des boutons (pixels du jeu, W × H = l'écran du jeu). */
+    var spot = null, spotAge = 0; // mesurée une fois par seconde environ : demander sa taille à la page à chaque image coûte cher sur un vieux téléphone
+    function gauge(canvas, W, H) { if (!spot || ++spotAge > 60) { spotAge = 0; spot = place(canvas, W, H); } return spot; }
+    function place(canvas, W, H) {
+      if (!visible()) return { x: 10, up: 0 };
+      var cw = canvas.clientWidth || W, ch = canvas.clientHeight || H, r = cross ? left.getBoundingClientRect() : null;
+      if (r && cw >= 560) return { x: Math.ceil((r.right + 12) * W / cw), up: 0 };
+      return { x: 10, up: Math.ceil((r ? r.height + 22 : 86) * H / Math.max(1, ch)) };
+    }
+    return { refresh: refresh, visible: visible, gauge: gauge, destroy: function () { window.removeEventListener("touchstart", onTouch); wrap.remove(); } };
   }
 
   /* ---------- scène ---------- */
@@ -916,9 +959,9 @@
       dogShadow.pos.x = dg.x; dogShadow.pos.y = dg.y + 1;
       var dReady = dg.cd <= 0 && dg.state === "follow";
       dogBar.width = Math.max(1, 60 * (dg.state === "follow" ? 1 - Math.min(1, dg.cd / Sim.CFG.dogCooldown) : 0));
-      // boutons tactiles à l'écran : la jauge de Laita monte au-dessus d'eux (sinon le bouton ◀ la recouvre)
-      var gy = pad.visible() ? Math.ceil(86 * VH / Math.max(1, k.canvas.clientHeight || VH)) : 0;
-      dogTxt.pos.y = VH - 38 - gy; dogBg.pos.y = VH - 27 - gy; dogBar.pos.y = VH - 27 - gy;
+      // boutons tactiles à l'écran : la jauge de Laita se pousse (sinon ils la recouvrent)
+      var ga = pad.gauge(k.canvas, VW, VH);
+      dogTxt.pos.x = dogBg.pos.x = dogBar.pos.x = ga.x; dogTxt.pos.y = VH - 38 - ga.up; dogBg.pos.y = dogBar.pos.y = VH - 27 - ga.up;
       dogBar.color = rgb(dReady ? "#7ee787" : "#8b949e");
       dogTxt.text = dReady ? "LAITA PRETE" : "LAITA"; dogTxt.color = rgb(dReady ? "#7ee787" : "#c9d1d9");
 

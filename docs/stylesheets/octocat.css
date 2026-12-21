@@ -342,21 +342,35 @@ html:has(.octo-fs), body:has(.octo-fs) { overscroll-behavior: none; }
 .octo-pad__btn--round { border-radius: 50%; width: 68px; height: 68px; }
 .octo-pad__btn--hot { border-color: rgba(248, 81, 73, 0.8); }
 .octo-pad__btn.is-down { background: rgba(88, 166, 255, 0.55); }
-.octo-pad__btn--up, .octo-pad__btn--down { width: 52px; height: 52px; font-size: 18px; }
+/* croix de déplacement : quatre flèches autour du pouce gauche */
+.octo-pad__cross { position: relative; width: 174px; height: 174px; pointer-events: auto; touch-action: none; }
+.octo-pad__cross .octo-pad__btn { position: absolute; margin: 0; width: 58px; height: 58px; }
+.octo-pad__cross .octo-pad__btn--up { left: 58px; top: 0; }
+.octo-pad__cross .octo-pad__btn--left { left: 0; top: 58px; }
+.octo-pad__cross .octo-pad__btn--right { right: 0; top: 58px; }
+.octo-pad__cross .octo-pad__btn--down { left: 58px; bottom: 0; }
 /* navigateurs d'avant 2021 : pas de « gap » entre les boutons (reconnus à l'absence de « inset », arrivé en même temps) */
 @supports not (inset: 0) { .octo-pad__btn { margin: 6px; } .octo-pad__side { gap: 0; } }
 /* petits téléphones en paysage (360–430 px de haut) : boutons un peu plus petits pour garder la scène visible (restent ≥ 44 px) */
 @media (max-height: 430px) {
   .octo-pad__btn { width: 56px; height: 56px; }
   .octo-pad__btn--round { width: 60px; height: 60px; }
-  .octo-pad__btn--up, .octo-pad__btn--down { width: 46px; height: 46px; }
+  .octo-pad__cross { width: 150px; height: 150px; }
+  .octo-pad__cross .octo-pad__btn { width: 50px; height: 50px; }
+  .octo-pad__cross .octo-pad__btn--up, .octo-pad__cross .octo-pad__btn--down { left: 50px; }
+  .octo-pad__cross .octo-pad__btn--left, .octo-pad__cross .octo-pad__btn--right { top: 50px; }
 }
-/* écran étroit (téléphone tenu debout) : les boutons se rangent par deux de chaque côté ; sur une seule ligne, ceux de droite recouvraient ▶ ▲ ▼ */
+/* très petit écran tenu debout : la croix se serre pour ne pas toucher les boutons de droite (44 px par flèche, le minimum pour un doigt) */
+@media (max-width: 359px) {
+  .octo-pad__cross { width: 132px; height: 132px; }
+  .octo-pad__cross .octo-pad__btn { width: 44px; height: 44px; font-size: 18px; }
+  .octo-pad__cross .octo-pad__btn--up, .octo-pad__cross .octo-pad__btn--down { left: 44px; }
+  .octo-pad__cross .octo-pad__btn--left, .octo-pad__cross .octo-pad__btn--right { top: 44px; }
+}
+/* écran étroit (téléphone tenu debout) : les boutons se rangent par deux de chaque côté ; sur une seule ligne, ceux de droite recouvraient ceux de gauche */
 @media (max-width: 620px) and (orientation: portrait) {
   .octo-pad__side { flex-wrap: wrap; }
-  .octo-pad__side--left { width: 140px; }
   .octo-pad__side--right { width: 148px; justify-content: flex-end; }
-  .octo-pad__btn--up, .octo-pad__btn--down { width: 64px; height: 64px; font-size: 24px; }
 }
 .octo-skip {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6;
