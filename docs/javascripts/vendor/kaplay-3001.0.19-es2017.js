@@ -621,7 +621,11 @@ void main() {
 precision mediump float;
 
 varying vec2 v_pos;
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+varying highp vec2 v_uv;
+#else
 varying vec2 v_uv;
+#endif
 varying vec4 v_color;
 
 uniform sampler2D u_tex;
@@ -1062,7 +1066,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     function Un() { return [a.assets.sprites, a.assets.sounds, a.assets.shaders, a.assets.fonts, a.assets.bitmapFonts, a.assets.custom].reduce((e, n) => e.concat(n.getFailedAssets()), []); }
     function zs(t) { var _d; return (_d = a.assets.custom.get(t)) !== null && _d !== void 0 ? _d : null; }
     function cn(t) { return a.assets.custom.add(null, t); }
-    var Ws = (t, e) => ({ urlPrefix: "", sprites: new ft, fonts: new ft, bitmapFonts: new ft, sounds: new ft, shaders: new ft, custom: new ft, music: {}, packer: new Nn(t, 2048, 2048, e), loaded: !1 });
+    var Ws = (t, e) => ({ urlPrefix: "", sprites: new ft, fonts: new ft, bitmapFonts: new ft, sounds: new ft, shaders: new ft, custom: new ft, music: {}, packer: new Nn(t, 256, 256, e), loaded: !1 });
     var Ys = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAD0AAAA1CAYAAADyMeOEAAAAAXNSR0IArs4c6QAAAoVJREFUaIHdm7txwkAQhheGAqACiCHzOKQDQrqgILpwSAeEDBnEUAF0gCMxZ7G72qce/mec2Lpf9+3unaS78wgSNZ8uX5729+d1FNWXUuGmXlBOUUEIMckEpeQJgBu6C+BSFngztBR2vd+ovY+7g+p6LbgaWgJrAeUkDYIUXgXdBBwNi6kpABJwMTQH3AZsXRR8GHTfgEth8E3gjdAUcNewpbTgY85sCMCUuOokozE0YM0YRzM9NGAAXd8+omAF5h4lnmBRvpSnZHyLoLEbaN+aKB9KWv/KWw0tAbbANnlG+UvB2dm77NxxdwgBpjrF/d7rW9cbmpvio2A5z8iAYpVU8pGZlo6/2+MSco2lHfd3rv9jAP038e1xef9o2mjvYb2OqpqKE81028/jeietlSEVO5FRWsxWsJit1G3aFpW8iWe5RwpiCZAk25QvV6nz6fIlynRGuTd5WqpJ4guAlDfVKBK87hXljflgv1ON6fV+4+5gVlA17SfeG0heKqQd4l4jI/wrmaA9N9R4ar+wpHJDZyrrfcH0nB66PqAzPi76pn+faSyJk/vzOorYhGurQrzj/P68jtBMawHaHBIR9xoD5O34dy0qQOSYHvqExq2TpT2nf76+w7y251OYF0CRaU+J920TwLUa6inx6OxE6g80lu2ux7Y2eJLF/rCXE6zEPdnenk9o+4ih9AEdnW2q81HXl5LuU6OTl2fXUhqganbXAGq3g6jJOWV/OnoesO6YqqEB/GdNsjf7uHtwj2DzmRNpp7iOZfm6D9oAxB6Yi1gC4oIYeo4MIPdopEQRB+cAko5J1tW386HpB2Kz1eop4Epdwls/kgZ1sh8gZsEjdcWkr//D8Qu3Z3l5Nl1NtAAAAABJRU5ErkJggg==";
     var Fe = class t {
         constructor(e, n, r = {}, o = null) {
@@ -1489,7 +1493,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             return { width: 0, height: 0, chars: [], opt: t, renderedText: "" };
         let { charStyleMap: n, text: r } = $n(t.text + ""), o = Os(r);
         if (e instanceof At || typeof e == "string") {
-            let A = e instanceof At ? e.fontface.family : e, R = e instanceof At ? { outline: e.outline, filter: e.filter } : { outline: null, filter: Zt }, V = (_d = Qr[A]) !== null && _d !== void 0 ? _d : { font: { tex: new Ve(a.gfx.ggl, 2048, 2048, { filter: R.filter }), map: {}, size: 64 }, cursor: new E(0), maxHeight: 0, outline: R.outline };
+            let A = e instanceof At ? e.fontface.family : e, R = e instanceof At ? { outline: e.outline, filter: e.filter } : { outline: null, filter: Zt }, V = (_d = Qr[A]) !== null && _d !== void 0 ? _d : { font: { tex: new Ve(a.gfx.ggl, 1024, 1024, { filter: R.filter }), map: {}, size: 64 }, cursor: new E(0), maxHeight: 0, outline: R.outline };
             Qr[A] || (Qr[A] = V), e = V.font;
             for (let x of o)
                 if (!V.font.map[x]) {
@@ -1505,7 +1509,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
                     let M = Math.ceil(Math.abs(S.actualBoundingBoxAscent)) + Math.ceil(Math.abs(S.actualBoundingBoxDescent));
                     V.outline && V.outline.width && V.outline.color && (w.lineJoin = "round", w.lineWidth = V.outline.width * 2, w.strokeStyle = V.outline.color.toHex(), w.strokeText(x, V.outline.width, V.outline.width), G += V.outline.width * 2, M += V.outline.width * 3), w.fillText(x, (_g = (_f = V.outline) === null || _f === void 0 ? void 0 : _f.width) !== null && _g !== void 0 ? _g : 0, (_j = (_h = V.outline) === null || _h === void 0 ? void 0 : _h.width) !== null && _j !== void 0 ? _j : 0);
                     let D = w.getImageData(0, 0, G, M);
-                    if (V.cursor.x + G > 2048 && (V.cursor.x = 0, V.cursor.y += V.maxHeight, V.maxHeight = 0, V.cursor.y > 2048))
+                    if (V.cursor.x + G > 1024 && (V.cursor.x = 0, V.cursor.y += V.maxHeight, V.maxHeight = 0, V.cursor.y + M > 1024))
                         throw new Error("Font atlas exceeds character limit");
                     e.tex.update(D, V.cursor.x, V.cursor.y), e.map[x] = new q(V.cursor.x, V.cursor.y, G, M), V.cursor.x += G + 1, V.maxHeight = Math.max(V.maxHeight, M);
                 }
@@ -2230,7 +2234,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         s.push(`width: ${F}px`), s.push(`height: ${N}px`);
     }
     else
-        s.push("width: 100%"), s.push("height: 100%"); t.crisp && (s.push("image-rendering: pixelated"), s.push("image-rendering: crisp-edges")), n.style.cssText = s.join(";"); let i = t.pixelDensity || 1; a.pixelDensity = i, n.width *= i, n.height *= i, n.tabIndex = 0; let m = document.createElement("canvas"); m.width = 256, m.height = 256, a.fontCacheCanvas = m; let u = m.getContext("2d", { willReadFrequently: !0 }); a.fontCacheC2d = u; let c = Rs({ canvas: n, touchToMouse: t.touchToMouse, gamepads: t.gamepads, pixelDensity: t.pixelDensity, maxFPS: t.maxFPS, buttons: t.buttons }); a.app = c; let p = [], b = c.canvas.getContext("webgl", { antialias: !0, depth: !0, stencil: !0, alpha: !0, preserveDrawingBuffer: !0 }); if (!b)
+        s.push("width: 100%"), s.push("height: 100%"); t.crisp && (s.push("image-rendering: pixelated"), s.push("image-rendering: crisp-edges")), n.style.cssText = s.join(";"); let i = t.pixelDensity || 1; a.pixelDensity = i, n.width *= i, n.height *= i, n.tabIndex = 0; let m = document.createElement("canvas"); m.width = 256, m.height = 256, a.fontCacheCanvas = m; let u = m.getContext("2d", { willReadFrequently: !0 }); a.fontCacheC2d = u; let c = Rs({ canvas: n, touchToMouse: t.touchToMouse, gamepads: t.gamepads, pixelDensity: t.pixelDensity, maxFPS: t.maxFPS, buttons: t.buttons }); a.app = c; let p = [], b = c.canvas.getContext("webgl", { antialias: !1, depth: !1, stencil: !1, alpha: !1, preserveDrawingBuffer: !1 }); if (!b)
         throw new Error("WebGL not supported"); let l = b, h = ci(l, { texFilter: t.texFilter }), d = vi(t, h); a.gfx = d; let C = ia(); a.audio = C; let g = Ws(h, (_h = t.spriteAtlasPadding) !== null && _h !== void 0 ? _h : 0); a.assets = g; let y = ta(); a.game = y, y.root.use(gn()); function O(F, N) { let z = new st(h, F, N); return { clear: () => z.clear(), free: () => z.free(), toDataURL: () => z.toDataURL(), toImageData: () => z.toImageData(), width: z.width, height: z.height, draw: oe => { Ce(), z.bind(), oe(), Ce(), z.unbind(); }, get fb() { return z; } }; } function A() { l.clear(l.COLOR_BUFFER_BIT), d.frameBuffer.bind(), l.clear(l.COLOR_BUFFER_BIT), d.bgColor || qe(() => { it({ width: ie(), height: ue(), quad: new q(0, 0, ie() / 64, ue() / 64), tex: d.bgTex, fixed: !0 }); }), d.renderer.numDraws = 0, d.fixed = !1, d.transformStack.length = 0, d.transform = new fe; } function R(F, N) { d.postShader = F, d.postShaderUniform = N !== null && N !== void 0 ? N : null; } function V() { Ce(), d.lastDrawCalls = d.renderer.numDraws, d.frameBuffer.unbind(), l.viewport(0, 0, l.drawingBufferWidth, l.drawingBufferHeight); let F = d.width, N = d.height; d.width = l.drawingBufferWidth / i, d.height = l.drawingBufferHeight / i, Vt({ flipY: !0, tex: d.frameBuffer.tex, pos: new E(d.viewport.x, d.viewport.y), width: d.viewport.width, height: d.viewport.height, shader: d.postShader, uniform: typeof d.postShaderUniform == "function" ? d.postShaderUniform() : d.postShaderUniform, fixed: !0 }), Ce(), d.width = F, d.height = N; } let x = !1, w = { inspect: !1, set timeScale(F) { a.app.state.timeScale = F; }, get timeScale() { return a.app.state.timeScale; }, showLog: !0, fps: () => c.fps(), numFrames: () => c.numFrames(), stepFrame: Gt, drawCalls: () => d.lastDrawCalls, clearLog: () => y.logs = [], log: (...F) => { var _d; let N = (_d = t.logMax) !== null && _d !== void 0 ? _d : 8, z = F.length > 1 ? F.concat(" ").join(" ") : F[0]; y.logs.unshift({ msg: z, time: c.time() }), y.logs.length > N && (y.logs = y.logs.slice(0, N)); }, error: F => w.log(new Error(F.toString ? F.toString() : F)), curRecording: null, numObjects: () => _("*", { recursive: !0 }).length, get paused() { return x; }, set paused(F) { x = F, F ? C.ctx.suspend() : C.ctx.resume(); } }; a.debug = w; function S(F, N) { try {
         return JSON.parse(window.localStorage[F]);
     }

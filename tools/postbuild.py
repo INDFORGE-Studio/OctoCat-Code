@@ -116,6 +116,15 @@ def bundle_scripts(site: Path, pages: list[Path], base: str) -> int:
     return len(joined)
 
 
+def stamp_stylesheet(site: Path, pages: list[Path]) -> None:
+    """Put a content hash in the name of our stylesheet, as for the game script: a fresh page never gets an old cached style."""
+    css = site / "stylesheets/octocat.css"
+    name = f"octocat-{hashlib.sha256(css.read_bytes()).hexdigest()[:10]}.css"
+    css.rename(css.with_name(name))
+    for page in pages:
+        page.write_bytes(page.read_bytes().replace(b"stylesheets/octocat.css", b"stylesheets/" + name.encode()))
+
+
 def stamp_service_worker(site: Path) -> list[str]:
     """Write the precache list and a content-hash version into sw.js; return problems (empty = OK).
 
@@ -154,6 +163,7 @@ def main(root: str) -> int:
     joined = bundle_scripts(site, pages, base)
     if joined:
         print(f"postbuild: joined {joined} scripts into one file per page set")
+    stamp_stylesheet(site, pages)
     removed = prune_unused_theme_assets(site, pages, base)
     if removed:
         print(f"postbuild: removed {removed} unused theme files (scripts, styles, search, source maps)")
