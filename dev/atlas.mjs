@@ -19,6 +19,10 @@ const out = await page.evaluate(({ SIZE, GAP }) => {
   const k = { loadSprite: (name, canvas, opt) => { list.delete(name); list.set(name, { canvas, opt: opt || {} }); } }; // même nom deux fois (« moon ») : le dernier gagne, comme dans KAPLAY
   S.registerAll(k); S.registerRun(k); S.registerWorlds(k); S.registerSpace(k); S.registerGrange(k); window.OctoLogo.register(k);
 
+  // un petit carré blanc : KAPLAY y puise la couleur unie de ses rectangles, qui partent ainsi avec les dessins en un seul envoi (dev/kaplay-rapide.cjs)
+  const blank = document.createElement("canvas"); blank.width = blank.height = 4; blank.getContext("2d").fillStyle = "#fff"; blank.getContext("2d").fillRect(0, 0, 4, 4);
+  list.set("(blanc)", { canvas: blank, opt: {} });
+
   // rangement « ligne d'horizon » : chaque dessin (du plus haut au plus bas) se pose à l'endroit le plus haut possible
   const atlas = document.createElement("canvas"); atlas.width = SIZE; atlas.height = SIZE;
   const ctx = atlas.getContext("2d"), skyline = new Array(SIZE).fill(0), sprites = {};
@@ -36,7 +40,9 @@ const out = await page.evaluate(({ SIZE, GAP }) => {
     if (extra.length) throw new Error("option de sprite inconnue : " + name + " " + extra);
     sprites[name] = [best.x, best.y, w, h, s.opt.sliceX || 1].concat(s.opt.anims ? [s.opt.anims] : []);
   }
+  const white = sprites["(blanc)"]; delete sprites["(blanc)"];
   return {
+    white: [(white[0] + 2) / SIZE, (white[1] + 2) / SIZE],
     pixels: (() => { const d = ctx.getImageData(0, 0, SIZE, SIZE).data; let s = ""; for (let i = 0; i < d.length; i += 32768) s += String.fromCharCode.apply(null, d.subarray(i, i + 32768)); return btoa(s); })(), sprites,
     data: { palette: S.palette, cities: S.cities, cityMeta: S.cityMeta, worldSprites: S.worldSprites, grange: { treeBulbs: S.grange.treeBulbs } }, // ce que le jeu lit encore des dessinateurs
     used: Math.max(...skyline)
@@ -57,7 +63,7 @@ const image = png(Buffer.from(out.pixels, "base64"), SIZE);
 const names = Object.keys(out.sprites).sort();
 fs.writeFileSync(path.join(ROOT, "docs/javascripts/atlas.js"),
   `/* Fichier produit par dev/atlas.mjs : ne pas modifier à la main. Tous les dessins du jeu dans une image ; sprites : nom -> [x, y, largeur, hauteur, nombre d'images, animations]. */\n` +
-  `window.OctoAtlas = {\n  from: "${sourcesHash()}",\n  size: ${SIZE},\n  data: ${JSON.stringify(out.data)},\n  sprites: {\n` +
+  `window.OctoAtlas = {\n  from: "${sourcesHash()}",\n  size: ${SIZE},\n  white: ${JSON.stringify(out.white)},\n  data: ${JSON.stringify(out.data)},\n  sprites: {\n` +
   names.map((n) => `    ${JSON.stringify(n)}: ${JSON.stringify(out.sprites[n])}`).join(",\n") + `\n  },\n  src: "data:image/png;base64,${image.toString("base64")}"\n};\n`);
 if (process.argv.includes("--png")) { fs.mkdirSync(path.join(ROOT, "dev/shots"), { recursive: true }); fs.writeFileSync(path.join(ROOT, "dev/shots/atlas.png"), image); }
 console.log(`${names.length} dessins, rempli jusqu'à ${out.used} / ${SIZE}, image de ${Math.round(image.length / 1024)} Ko`);

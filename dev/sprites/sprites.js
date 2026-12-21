@@ -451,7 +451,7 @@
       var t = (i + 0.5) / n, cx = 6 + t * (w - 12);
       var tall = Math.sin(Math.PI * t) * 0.8 + 0.25 + rnd() * 0.25;
       var ry = (h - 8) * 0.5 * tall, rx = w / n * (0.85 + rnd() * 0.5);
-      b.ellipse(cx, baseY - ry, rx, ry, function (nx, ny, x, y) {
+      b.ellipse(cx, baseY - ry, rx, ry, function (nx, ny, x) {
         if (ny > 0.35 && x > w * 0.55) return "#f0d3e4";
         return ny > 0.5 ? "#cdd8f4" : ny > 0.05 ? "#e9eefc" : "#ffffff";
       });

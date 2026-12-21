@@ -21,6 +21,7 @@
   S.load = function (k) {
     k.load(decoded.then(function () {
       var packer = k._k.assets.packer, whole = packer.addSingle(image);
+      whole[0].white = A.white; // le carré blanc de l'image : les rectangles unis partent avec les dessins
       packer.add = function () { return whole; };
       try {
         Object.keys(A.sprites).forEach(function (name) {
