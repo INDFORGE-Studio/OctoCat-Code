@@ -731,12 +731,14 @@
     return cv.c;
   }
 
+  /** Voile violet des bords (rayon 120 : transparent ; 380 : 42 %). Calculé pixel par pixel : le dégradé du navigateur y ajoutait un grain invisible qui pesait un tiers de l'atlas. */
   function vignetteSprite() {
-    var cv = makeCanvas(600, 250), ctx = cv.ctx;
-    ctx.imageSmoothingEnabled = true;
-    var g = ctx.createRadialGradient(300, 125, 120, 300, 125, 380);
-    g.addColorStop(0, "rgba(26,16,64,0)"); g.addColorStop(1, "rgba(26,16,64,0.42)");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 600, 250);
+    var cv = makeCanvas(600, 250), im = cv.ctx.createImageData(600, 250), x, y, i = 0;
+    for (y = 0; y < 250; y++) for (x = 0; x < 600; x++, i += 4) {
+      var t = Math.max(0, Math.min(1, (Math.hypot(x + 0.5 - 300, y + 0.5 - 125) - 120) / 260));
+      im.data[i] = 26; im.data[i + 1] = 16; im.data[i + 2] = 64; im.data[i + 3] = Math.round(255 * 0.42 * t);
+    }
+    cv.ctx.putImageData(im, 0, 0);
     return cv.c;
   }
 
