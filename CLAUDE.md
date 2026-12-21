@@ -29,7 +29,8 @@ mkdocs.yml                  # extensions, CDN KAPLAY, scripts globaux (ordre sig
 docs/index.md               # hub + HUD de progression (#octo-hud)
 docs/niveau-N.md            # cours + <div class="octo-game" data-level="N" data-next="…" data-hub="…">
 docs/javascripts/
-  vendor/kaplay-<version>.js # KAPLAY auto-hébergé (aucun CDN)
+  compat.js                 # vieux appareils : ce qui leur manque (§45), chargé en premier
+  vendor/kaplay-<version>-es2017.js # KAPLAY auto-hébergé, converti pour les vieux appareils (original : dev/vendor/)
   progress.js               # OctoProgress : localStorage, verrous, succès, HUD
   sprites.js                # OctoSprites : pixel art procédural (tampon de pixels + contour) → loadSprite
   scenery.js                # OctoScenery.build : décor partagé (ciel, forêt, sol, torches, portail, lucioles)
@@ -148,6 +149,7 @@ PATH à ajouter dans un shell neuf : le dossier `node-v24…` du paquet winget `
 | `node dev/rooms-check.mjs [monde…]` | entre dans les 21 salles secrètes du vrai jeu (nom, 28 pièces, console propre), captures `room-<monde>-<niveau>.png` |
 | `node dev/rooms-reach.mjs [--fine] [monde…]` | **vraie physique** : le vrai simulateur fait sauter un joueur de toutes les façons dans chacune des 21 salles (avec et sans double saut) ; exige 28 pièces + tuyau atteignables, aucun endroit sans retour, et aux niveaux 1 et 3 les 28 pièces même sans double saut ; 2-3 min (`dev/tests/room-physics.mjs`) |
 | `node dev/devices-check.mjs [appareil…]` | passe « appareils » (Chromium émulant Android paysage / petit, iPhone paysage / portrait, iPad paysage / portrait, Mac, PC) : pas d'erreur, pas de défilement horizontal, canvas dans la fenêtre, boutons tactiles (≥ 44 px) seulement au tactile, son débloqué au toucher, invite de rotation + « Jouer quand même », **le clavier virtuel ne recharge pas la page** ; captures `devices-*.png` |
+| `node dev/touch-check.mjs [appareil…]` | **le jeu au doigt, pour de vrai** (§45) : vrais touchers sur 7 appareils, dont un vieil iPad et un vieux téléphone (sans événements « pointer ») : toucher l'accueil lance la partie, chaque bouton est libre et agit (trajets 1, 2, 4), un « 503 » du serveur est rattrapé ; captures `touch-*.png`. À relancer après tout changement d'entrée, de mise en page ou de démarrage |
 | `node dev/grange-check.mjs` | « La Grange » (§43) sur 7 profils (PC, Mac, ultra-large, Android, iPhone, iPad, téléphone) : clic / toucher sur la maison de l'accueil, ouverture des 3 cadeaux, mots de tonton, sapin allumé, mémoire après rechargement, bouton RETOUR, console propre ; captures `grange-*.png` |
 | `node dev/credits-end-check.mjs` | fin du générique : texte passé avec Entrée, puis l'envol (sol coupé net, fusée qui se pose, OctoCat et Laïta qui décollent), retour à l'accueil, console propre ; captures `credits-end-*.png` |
 | `node dev/grange-quick.mjs [largeur hauteur]` | coup d'œil rapide sur La Grange (une seule vue, quelques secondes) : `grange-quick.png` + une image après un clic sur Papa |
@@ -421,3 +423,14 @@ Bouton **« ? »** (libellé « Aide de LUCIOLE ») rangé après ⚙ dans `.oct
 - **Pause et clavier** : `OctoLuciole.isOpen()` met la partie en pause comme le menu ⚙ (`menuOpen()` de `play.js`, donc aussi `play-arcade.js` et La Grange) ; panneau ouvert, un écouteur `keydown` en capture garde le clavier pour lui (Entrée / Espace activent le bouton qui a le focus), Tab tourne dans le panneau, **Échap le ferme et rend le focus au « ? »** (sans ouvrir ⚙). Fermé à la souris, le focus est relâché (Espace ne rouvre pas l'aide). Sur le « ? », Espace / Entrée ne font pas sauter OctoCat, et une touche de jeu (flèche…) relâche le focus pour reprendre la partie. Ouvrir ⚙ ferme l'aide et inversement.
 - Hors ligne : le fichier est précaché par le service worker comme les autres (`postbuild.py`). Page 404 : caché avec `.octo-audio`.
 - Vérifié par `dev/tests/luciole.test.js` (rubriques reliées, textes courts, pas de nom de navigateur, « Laïta », pas de solution, liens) et `node dev/luciole-check.mjs`.
+
+## 45. Démarrage rapide et vieux appareils (Noël 2026)
+
+Panne signalée par le PO le 2026-12-21 : jeu long à s'afficher, et injouable sur téléphone et tablette. Causes prouvées, corrigées :
+- **Le doigt ne lançait pas la partie** : KAPLAY est créé avec `touchToMouse: false`, donc `k.onClick` et `k.isMouseDown` ne voient **jamais** un toucher. Tout ce qui doit réagir au doigt écoute `pointerdown` sur le canvas (accueil, crédits, La Grange, torches). Ne jamais compter sur `k.onClick` seul.
+- **Boutons recouverts** en portrait : rangés par deux de chaque côté sous 620 px de large.
+- **Dessins** : au démarrage, seulement ce que l'accueil montre (`registerAll(k, skin)`, `registerRunHome`, `registerHouse`) ; le reste (`toDraw` dans `engine.js`) est dessiné en arrière-plan après l'accueil, ou d'un coup (`drawAll`) avant toute autre scène. **Un nouveau sprite montré à l'accueil doit être dans le premier groupe.** `drawTogether` n'envoie l'atlas de KAPLAY (2048 × 2048) à la carte graphique qu'une fois par paquet, au lieu d'une fois par sprite.
+- **Un seul fichier** : `tools/postbuild.py` (`bundle_scripts`) réunit les scripts de la page, dans l'ordre de `mkdocs.yml`, en `javascripts/game-<empreinte>.js` (avant : 41 requêtes, et un seul « 503 » de GitHub Pages cassait le jeu). `mkdocs serve` garde les fichiers séparés. Un raté est redemandé 4 fois (`overrides/octo-base.html`).
+- **Écran `.octo-boot`** affiché tout de suite, retiré à la première scène ; si le jeu ne peut pas démarrer, il dit pourquoi (JavaScript coupé, navigateur trop ancien + erreur exacte).
+- **Vieux navigateurs** : l'original de KAPLAY contient un « look-behind », **erreur de syntaxe avant iOS 16.4** (aucun jeu du tout). `dev/kaplay-es2017.cjs` le convertit une fois pour toutes ; `compat.js` ajoute les événements « pointer » (avant iOS 13) et `ResizeObserver` (avant iOS 13.4). Garde-fous : `dev/tests/old-browsers.test.js` (tout le code se lit en ES2019) et `TOO_NEW` dans `postbuild.py`. CSS : une valeur simple avant chaque `max()` / `min()` / `clamp()`, pas de `inset`.
+- **Limite** : appareils simulés avec Chromium, pas de vrai Safari ni de vrai vieux téléphone.
