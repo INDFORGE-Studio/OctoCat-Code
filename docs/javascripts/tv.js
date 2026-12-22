@@ -40,7 +40,7 @@
   }
   function focus(n) {
     root.classList.add("octo-keys");
-    try { n.focus({ preventScroll: true }); } catch (_e) { n.focus(); }
+    try { n.focus({ preventScroll: true }); } catch { n.focus(); }
     if (n.scrollIntoView && n.closest && n.closest(".octo-set, .octo-luciole, .octo-dialog, .octo-picker__panel, .octo-skin__panel")) n.scrollIntoView({ block: "nearest" });
   }
   function toGame() { var c = document.querySelector("canvas.octo-canvas"); if (c) c.focus(); return c; }
