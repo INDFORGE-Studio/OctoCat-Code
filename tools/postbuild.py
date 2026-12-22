@@ -24,6 +24,7 @@ SCRIPT = re.compile(r'<script\b[^>]*?\bsrc="([^"]+)"', re.I)
 LINK = re.compile(r"<link\b[^>]*>", re.I)
 REL = re.compile(r'\brel="([^"]+)"', re.I)
 HREF = re.compile(r'\bhref="([^"]+)"', re.I)
+CSS_URL = re.compile(r"\burl\(([^)'\"]+)\)")  # pictures of an inline style
 LOADED_RELS = {"stylesheet", "icon", "shortcut", "preload", "modulepreload", "manifest", "apple-touch-icon", "mask-icon"}
 
 
@@ -35,6 +36,7 @@ def loaded_resources(html: str):
         href = HREF.search(tag)
         if rel and href and LOADED_RELS & set(rel.group(1).lower().split()):
             yield href.group(1)
+    yield from CSS_URL.findall(html)
 
 
 def site_base_path(config: Path) -> str:

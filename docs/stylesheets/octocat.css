@@ -316,9 +316,11 @@ html.octo-fs-on .octo-fs .octo-canvas {
 /* bouton « GRANGE » de l'accueil (cadeau de Noël), en bas à droite ; « RETOUR » dans la grange, en haut à gauche ; liseré or qui respire doucement, sans animation si le joueur l'a coupée dans son système */
 .octo-grange-corner { position: absolute; right: 12px; right: max(12px, env(safe-area-inset-right)); bottom: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 5; }
 .octo-picker.octo-picker--top { bottom: auto; top: 12px; top: max(12px, env(safe-area-inset-top)); }
-.octo-grange-btn { border-color: #e3b341; }
-@media (prefers-reduced-motion: no-preference) { .octo-grange-btn { animation: octo-gift-pulse 2.6s ease-in-out infinite; } }
-@keyframes octo-gift-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(227, 179, 65, 0); } 50% { box-shadow: 0 0 10px 2px rgba(227, 179, 65, 0.55); } }
+.octo-grange-btn { position: relative; border-color: #e3b341; }
+/* la lueur est fixe, seule son opacité change : la puce graphique s'en charge (une ombre animée ferait redessiner la page à chaque image) */
+.octo-grange-btn::before { content: ""; position: absolute; top: -2px; right: -2px; bottom: -2px; left: -2px; border-radius: inherit; box-shadow: 0 0 10px 2px rgba(227, 179, 65, 0.55); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .octo-grange-btn::before { animation: octo-gift-pulse 2.6s ease-in-out infinite; } }
+@keyframes octo-gift-pulse { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 
 /* Tactile et mobiles : pas de défilement élastique, pas de zoom au double toucher, pas de surbrillance au toucher. */
 html:has(.octo-fs), body:has(.octo-fs) { overscroll-behavior: none; }

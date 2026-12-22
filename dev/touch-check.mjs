@@ -46,9 +46,10 @@ async function check(name) {
 
   await page.goto(URL_BASE, { waitUntil: "commit" });
   await page.waitForSelector(".octo-boot, html[data-octo-scene]", { state: "attached" });
+  await page.waitForSelector(".octo-rotate", { state: "attached", timeout: 25000 });
+  await stay(); // tenu droit : le jeu attend ce choix (ou l'écran couché) pour se construire ; ce choix vaut pour toute la visite
   await page.waitForSelector('html[data-octo-scene="hub"]', { timeout: 25000 });
-  ok("l'écran de chargement est retiré", (await page.locator(".octo-boot").count()) === 0);
-  await stay();
+  ok("l'écran de chargement est retiré", await page.waitForSelector(".octo-boot", { state: "detached", timeout: 15000 }).then(() => true, () => false));
   await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(OUT, `touch-${name}-accueil.png`) });
   await down(w / 2, h * 0.36); await page.waitForTimeout(60); await up(); // l'invite « TOUCHE = COMMENCER »

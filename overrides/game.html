@@ -54,6 +54,14 @@
 
 {% block container %}
   <div class="octo-boot" role="status">OCTOCAT-CODE<small>Le jeu arrive…</small><noscript><small>JavaScript est coupé dans ce navigateur. Il n'y a rien à télécharger : réactive-le dans les réglages du navigateur (ou ouvre le jeu dans Chrome ou Firefox), puis recharge la page.</small></noscript></div>
+  <script>
+    // Le décor du monde en cours, tout de suite (l'accueil retient lequel) ; une adresse de niveau garde le fond simple.
+    (function () {
+      var w = "0";
+      try { w = window.localStorage.getItem("octocat-code:boot") || "0"; } catch (e) { /* stockage indisponible */ }
+      if (!/^#level/.test(window.location.hash)) document.querySelector(".octo-boot").className += " octo-boot--" + (w === "1" || w === "2" ? w : "0");
+    })();
+  </script>
   <div class="octo-fs">
     <h1 class="octo-sr">{{ config.site_name }}</h1>
     <div class="octo-scene" data-fullscreen></div>

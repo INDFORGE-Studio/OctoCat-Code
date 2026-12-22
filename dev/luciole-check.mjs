@@ -41,8 +41,8 @@ async function newPage(opts, label) {
 }
 async function hub(page, portrait) {
   await page.goto(URL_BASE, { waitUntil: "load" });
+  if (portrait && await page.locator(".octo-rotate__stay").isVisible()) await page.click(".octo-rotate__stay"); // le jeu se construit après ce choix (retenu pour la visite)
   await page.waitForSelector(".octo-luciole-btn", { timeout: 20000 });
-  if (portrait) await page.click(".octo-rotate__stay");
   await page.waitForTimeout(1200);
 }
 const isOpen = (page) => page.evaluate(() => window.OctoLuciole.isOpen() && !!document.querySelector(".octo-luciole.is-open"));

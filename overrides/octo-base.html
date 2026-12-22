@@ -27,6 +27,13 @@
     html, body { background: #0d1117; }
     .octo-boot { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(#2c2f8f, #4a63cf); color: #ffe08a; font: 700 26px/1.3 monospace; font: 700 clamp(22px, 6vw, 44px)/1.3 monospace; text-align: center; }
     .octo-boot small { margin-top: .8em; color: #fff; font-size: 16px; font-weight: 400; max-width: 34em; padding: 0 16px; }
+    {#- Le décor de l'accueil, en image (dev/boot-image.mjs), posé exactement là où le jeu le dessinera : bas de l'écran, 600 de large sur 250 à 360 de haut (voir H et W dans engine.js). #}
+    .octo-boot--0, .octo-boot--1, .octo-boot--2 { justify-content: flex-start; box-sizing: border-box; padding-top: 7vh; background: #3a47b4 center bottom / auto 100% no-repeat; image-rendering: pixelated; text-shadow: 0 2px 0 #150c33, 0 0 12px #150c33; }
+    .octo-boot--0 { background-image: url({{ 'assets/boot-0.png' | url }}); }
+    .octo-boot--1 { background-image: url({{ 'assets/boot-1.png' | url }}); }
+    .octo-boot--2 { background-image: url({{ 'assets/boot-2.png' | url }}); }
+    @media (max-aspect-ratio: 12/5) { .octo-boot { background-size: 166.667% auto; } }
+    @media (max-aspect-ratio: 5/3) { .octo-boot { background-size: auto 69.444%; background-position: -55.556vh bottom; } }
     .octo-boot .octo-boot__why { font-size: 11px; opacity: .75; word-break: break-word; }
   </style>
   {#- Écrit en JavaScript très ancien exprès : il doit marcher là où le jeu ne marche pas, pour dire pourquoi (au lieu d'un écran muet).
