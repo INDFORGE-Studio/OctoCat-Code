@@ -121,10 +121,12 @@ for (const name of names) {
   await page.focus("textarea.octo-editor");
   await page.keyboard.type("x");
   if (tactile) {
-    await page.setViewportSize({ width: geo.iw, height: Math.round(geo.ih * 0.55) }); // le clavier mange près de la moitié de l'écran
+    const cdp = await ctx.newCDPSession(page), land = geo.iw >= geo.ih; // l'écran garde sa taille ; setViewportSize est refusé en plein écran
+    const metrics = (h) => cdp.send("Emulation.setDeviceMetricsOverride", { width: geo.iw, height: h, screenWidth: geo.iw, screenHeight: geo.ih, deviceScaleFactor: opts.deviceScaleFactor, mobile: true, screenOrientation: { type: land ? "landscapePrimary" : "portraitPrimary", angle: land ? 90 : 0 } });
+    await metrics(Math.round(geo.ih * 0.55)); // le clavier mange près de la moitié de l'écran
     await page.waitForTimeout(1600);
     ok(name, "le clavier virtuel ne recharge pas la page", await page.evaluate(() => window.__noReload === 1));
-    await page.setViewportSize({ width: geo.iw, height: geo.ih });
+    await metrics(geo.ih);
     await page.waitForTimeout(1600);
     ok(name, "la page reste intacte quand le clavier se ferme", await page.evaluate(() => window.__noReload === 1));
   }

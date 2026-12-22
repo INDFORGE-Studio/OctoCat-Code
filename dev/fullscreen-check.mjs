@@ -141,5 +141,27 @@ for (const [name, ua, want] of [["téléphone Android", undefined, true], ["iPad
   ok(`${name} : ${want ? "premier toucher, plein écran" : "pas de plein écran automatique"}, et la partie commence`, (await isFull(p)) === want);
   await ctx.close();
 }
+
+// téléphone tenu droit : toucher l'invite met en plein écran, coucher l'appareil lance le jeu, composé pour l'écran couché, toujours en plein écran ;
+// « Jouer quand même » puis coucher l'appareil : le jeu est recomposé pour ce sens
+for (const stay of [false, true]) {
+  const name = stay ? "« Jouer quand même » puis couché" : "tenu droit puis couché";
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 700 }, screen: { width: 360, height: 760 }, isMobile: true, hasTouch: true });
+  const p = await ctx.newPage(), c = await ctx.newCDPSession(p);
+  p.on("pageerror", (e) => errs.push(name + " : " + e.message));
+  await p.goto(`http://127.0.0.1:${PORT}${BASE}`, { waitUntil: "load" });
+  await p.waitForSelector(".octo-rotate__stay", { timeout: 25000 });
+  if (stay) { await p.locator(".octo-rotate__stay").tap(); await p.waitForSelector('html[data-octo-scene="hub"]', { timeout: 25000 }); } else await p.touchscreen.tap(180, 60);
+  await p.waitForTimeout(700);
+  ok(`${name} : plein écran dès le toucher`, await isFull(p));
+  await c.send("Emulation.setDeviceMetricsOverride", { width: 760, height: 360, screenWidth: 760, screenHeight: 360, deviceScaleFactor: 1, mobile: true, screenOrientation: { type: "landscapePrimary", angle: 90 } });
+  await p.waitForTimeout(1500);
+  await p.waitForSelector('html[data-octo-scene="hub"]', { timeout: 25000 });
+  const g = await p.evaluate(() => { const r = document.querySelector(".octo-canvas").getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), innerWidth, innerHeight]; });
+  ok(`${name} : le jeu remplit l'écran`, Math.abs(g[0] - g[2]) < 12 && Math.abs(g[1] - g[3]) < 12, g.join("×"));
+  if (stay) { await p.touchscreen.tap(380, 130); await p.waitForTimeout(700); }
+  ok(`${name} : en plein écran`, await isFull(p));
+  await ctx.close();
+}
 console.log(out.join("\n"), "\nerreurs :", errs.length ? errs : "aucune");
 await browser.close(); server.close();

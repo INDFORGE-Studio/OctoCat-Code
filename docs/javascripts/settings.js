@@ -386,7 +386,7 @@
     }
     if (document.fullscreenEnabled && !ios) {
       var frow = el("div", "octo-set__row"), ft = el("div", "octo-set__txt");
-      ft.appendChild(el("strong", "", "Plein écran")); ft.appendChild(el("span", "octo-set__desc", "Automatique dès le premier clic. « Quitter » est retenu pour la prochaine fois."));
+      ft.appendChild(el("strong", "", "Plein écran")); ft.appendChild(el("span", "octo-set__desc", "Automatique au premier clic ou toucher. « Quitter » est retenu pour la prochaine fois."));
       var isFull = !!document.fullscreenElement, fb = button(isFull ? "Quitter" : "Activer", "", function () {
         Settings.set("fullscreen", !isFull);
         var p = isFull ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: "hide" });
