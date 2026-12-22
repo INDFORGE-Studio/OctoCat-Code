@@ -656,12 +656,16 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         constructor() {
             super(...arguments);
             this.lastID = 0;
+            this.arr = null;
         }
-        push(e) { let n = this.lastID; return this.set(n, e), this.lastID++, n; }
-        pushd(e) { let n = this.push(e); return () => this.delete(n); }
+        push(e) { let n = this.lastID; return this.arr = null, this.set(n, e), this.lastID++, n; }
+        pushd(e) { let n = this.push(e); return () => (this.arr = null, this.delete(n)); }
+        clear() { this.arr = null, super.clear(); }
     }, ke = class t {
         constructor(e) {
             this.paused = !1;
+            this.f = null;
+            this.n = null;
             this.cancel = e;
         }
         static join(e) { let n = new t(() => e.forEach(r => r.cancel())); return Object.defineProperty(n, "paused", { get: () => e[0].paused, set: r => e.forEach(o => o.paused = r) }), n.paused = !1, n; }
@@ -672,7 +676,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             this.handlers = new rn;
         }
         add(e) { function n(...s) { if (!o.paused)
-            return e(...s); } let r = this.handlers.pushd(n), o = new ke(r); return this.cancellers.set(n, r), o; }
+            return e(...s); } let r = this.handlers.pushd(n), o = new ke(r); return o.f = e, o.n = n, n.o = o, this.cancellers.set(n, r), o; }
         addOnce(e) { let n = this.add((...r) => { n.cancel(), e(...r); }); return n; }
         next() { return new Promise(e => this.addOnce(e)); }
         trigger(...e) { this.handlers.forEach(n => { let r = n(...e), o; r === Dn && (o = this.cancellers.get(n)) && o(); }); }
@@ -1348,7 +1352,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     function Z_o(t) {
         let e = a.game.defaultLayerIndex, n = -Infinity, r = -Infinity;
         for (let o = 0; o < t.length; o++) {
-            let s = t[o], i = s.layerIndex, m = s.z;
+            let s = t[o]._z, i = s.$layerIndex.layerIndex, m = s.$z.z;
             i === void 0 || i === null ? i = e : 0, m === void 0 || m === null ? m = 0 : 0;
             if (i < n || i === n && m < r)
                 return !1;
@@ -1358,7 +1362,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     }
     var Z_O = {}, Z_F = !1, Z_Q = new q(0, 0, 1, 1);
     /* prévient les auditeurs d'un objet, seulement s'il y en a */
-    function Z_g(t, e, n) { let r = t.handlers[e]; r && r.trigger(), r = a.game.objEvents.handlers[e], r && r.trigger(n); }
+    function Z_g(t, e, n) { let r = t.handlers[e]; r && Z_t(r), r = a.game.objEvents.handlers[e], r && Z_t(r, n); }
     /* tout ce dont dépend la mise en page d'un texte ; null = texte animé, à refaire à chaque image */
     function Z_n2(t, e) {
         if (typeof t.textTransform == "function")
@@ -1372,9 +1376,9 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         return { t: t.text + "", s: t.textSize, f: t.font, w: e.width && t.width, l: t.align, e: t.letterSpacing, n: t.lineSpacing, x: t.textTransform, y: n, c: r, r: r ? r.r : 0, g: r ? r.g : 0, b: r ? r.b : 0, o: t.opacity, a: t.anchor, h: t.shader, u: t.uniform };
     }
     function Z_k(t, e, n, r) {
-        if (!t || t.t !== e.text + "" || t.s !== e.textSize || t.f !== e.font || t.w !== (n.width && e.width) || t.l !== e.align || t.e !== e.letterSpacing || t.n !== e.lineSpacing || t.x !== e.textTransform || t.y !== e.textStyles || t.a !== e.anchor || t.h !== e.shader || t.u !== e.uniform)
+        if (!t || t.t !== e.$text.text + "" || t.s !== e.$textSize.textSize || t.f !== e.$font.font || t.w !== (n.width && e.$width.width) || t.l !== e.$align.align || t.e !== e.$letterSpacing.letterSpacing || t.n !== e.$lineSpacing.lineSpacing || t.x !== e.$textTransform.textTransform || t.y !== e.$textStyles.textStyles || t.a !== e.$anchor.anchor || t.h !== e.$shader.shader || t.u !== e.$uniform.uniform)
             return !1;
-        let o = e.color, s = e.opacity;
+        let o = e.$color.color, s = e.$opacity.opacity;
         if (t.o === s && t.c === o && (!o || t.r === o.r && t.g === o.g && t.b === o.b))
             return !0;
         if (t.x || t.y)
@@ -1384,6 +1388,50 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             i.color = o || j.WHITE, i.opacity = s === void 0 || s === null ? 1 : s;
         return t.o = s, t.c = o, t.r = o ? o.r : 0, t.g = o ? o.g : 0, t.b = o ? o.b : 0, !0;
     }
+    class Z_R {
+        constructor() { this.m = {}; this.sp = this.gp = this.tg = this.ev = null; this.$hidden = this; this.hidden = !1; this.$pos = this; this.pos = void 0; this.$scale = this; this.scale = void 0; this.$angle = this; this.angle = void 0; this.$fixed = this; this.fixed = void 0; this.$canvas = this; this.canvas = void 0; this.$mask = this; this.mask = void 0; this.$layerIndex = this; this.layerIndex = void 0; this.$z = this; this.z = void 0; this.$color = this; this.color = void 0; this.$opacity = this; this.opacity = void 0; this.$anchor = this; this.anchor = void 0; this.$outline = this; this.outline = void 0; this.$shader = this; this.shader = void 0; this.$uniform = this; this.uniform = void 0; this.$width = this; this.width = void 0; this.$height = this; this.height = void 0; this.$radius = this; this.radius = void 0; this.$quad = this; this.quad = void 0; this.$flipX = this; this.flipX = void 0; this.$flipY = this; this.flipY = void 0; this.$frame = this; this.frame = void 0; this.$text = this; this.text = void 0; this.$textSize = this; this.textSize = void 0; this.$font = this; this.font = void 0; this.$align = this; this.align = void 0; this.$lineSpacing = this; this.lineSpacing = void 0; this.$letterSpacing = this; this.letterSpacing = void 0; this.$textTransform = this; this.textTransform = void 0; this.$textStyles = this; this.textStyles = void 0; }
+    }
+    var Z_H = { hidden: "$hidden", pos: "$pos", scale: "$scale", angle: "$angle", fixed: "$fixed", canvas: "$canvas", mask: "$mask", layerIndex: "$layerIndex", z: "$z", color: "$color", opacity: "$opacity", anchor: "$anchor", outline: "$outline", shader: "$shader", uniform: "$uniform", width: "$width", height: "$height", radius: "$radius", quad: "$quad", flipX: "$flipX", flipY: "$flipY", frame: "$frame", text: "$text", textSize: "$textSize", font: "$font", align: "$align", lineSpacing: "$lineSpacing", letterSpacing: "$letterSpacing", textTransform: "$textTransform", textStyles: "$textStyles" };
+    var Z_B = { get paused() { return this._z.gp(); }, set paused(t) { this._z.sp(t); }, get tags() { return this._z.tg(); },
+        get hidden() { return this._z.$hidden.hidden; }, set hidden(t) { this._z.$hidden.hidden = t; }, get pos() { return this._z.$pos.pos; }, set pos(t) { this._z.$pos.pos = t; }, get scale() { return this._z.$scale.scale; }, set scale(t) { this._z.$scale.scale = t; }, get angle() { return this._z.$angle.angle; }, set angle(t) { this._z.$angle.angle = t; }, get fixed() { return this._z.$fixed.fixed; }, set fixed(t) { this._z.$fixed.fixed = t; }, get canvas() { return this._z.$canvas.canvas; }, set canvas(t) { this._z.$canvas.canvas = t; }, get mask() { return this._z.$mask.mask; }, set mask(t) { this._z.$mask.mask = t; }, get layerIndex() { return this._z.$layerIndex.layerIndex; }, set layerIndex(t) { this._z.$layerIndex.layerIndex = t; }, get z() { return this._z.$z.z; }, set z(t) { this._z.$z.z = t; }, get color() { return this._z.$color.color; }, set color(t) { this._z.$color.color = t; }, get opacity() { return this._z.$opacity.opacity; }, set opacity(t) { this._z.$opacity.opacity = t; }, get anchor() { return this._z.$anchor.anchor; }, set anchor(t) { this._z.$anchor.anchor = t; }, get outline() { return this._z.$outline.outline; }, set outline(t) { this._z.$outline.outline = t; }, get shader() { return this._z.$shader.shader; }, set shader(t) { this._z.$shader.shader = t; }, get uniform() { return this._z.$uniform.uniform; }, set uniform(t) { this._z.$uniform.uniform = t; }, get width() { return this._z.$width.width; }, set width(t) { this._z.$width.width = t; }, get height() { return this._z.$height.height; }, set height(t) { this._z.$height.height = t; }, get radius() { return this._z.$radius.radius; }, set radius(t) { this._z.$radius.radius = t; }, get quad() { return this._z.$quad.quad; }, set quad(t) { this._z.$quad.quad = t; }, get flipX() { return this._z.$flipX.flipX; }, set flipX(t) { this._z.$flipX.flipX = t; }, get flipY() { return this._z.$flipY.flipY; }, set flipY(t) { this._z.$flipY.flipY = t; }, get frame() { return this._z.$frame.frame; }, set frame(t) { this._z.$frame.frame = t; }, get text() { return this._z.$text.text; }, set text(t) { this._z.$text.text = t; }, get textSize() { return this._z.$textSize.textSize; }, set textSize(t) { this._z.$textSize.textSize = t; }, get font() { return this._z.$font.font; }, set font(t) { this._z.$font.font = t; }, get align() { return this._z.$align.align; }, set align(t) { this._z.$align.align = t; }, get lineSpacing() { return this._z.$lineSpacing.lineSpacing; }, set lineSpacing(t) { this._z.$lineSpacing.lineSpacing = t; }, get letterSpacing() { return this._z.$letterSpacing.letterSpacing; }, set letterSpacing(t) { this._z.$letterSpacing.letterSpacing = t; }, get textTransform() { return this._z.$textTransform.textTransform; }, set textTransform(t) { this._z.$textTransform.textTransform = t; }, get textStyles() { return this._z.$textStyles.textStyles; }, set textStyles(t) { this._z.$textStyles.textStyles = t; },
+        onKeyPress(...t) { return this._z.ev("onKeyPress", t); }, onKeyPressRepeat(...t) { return this._z.ev("onKeyPressRepeat", t); }, onKeyDown(...t) { return this._z.ev("onKeyDown", t); }, onKeyRelease(...t) { return this._z.ev("onKeyRelease", t); }, onMousePress(...t) { return this._z.ev("onMousePress", t); }, onMouseDown(...t) { return this._z.ev("onMouseDown", t); }, onMouseRelease(...t) { return this._z.ev("onMouseRelease", t); }, onMouseMove(...t) { return this._z.ev("onMouseMove", t); }, onCharInput(...t) { return this._z.ev("onCharInput", t); }, onTouchStart(...t) { return this._z.ev("onTouchStart", t); }, onTouchMove(...t) { return this._z.ev("onTouchMove", t); }, onTouchEnd(...t) { return this._z.ev("onTouchEnd", t); }, onScroll(...t) { return this._z.ev("onScroll", t); }, onGamepadButtonPress(...t) { return this._z.ev("onGamepadButtonPress", t); }, onGamepadButtonDown(...t) { return this._z.ev("onGamepadButtonDown", t); }, onGamepadButtonRelease(...t) { return this._z.ev("onGamepadButtonRelease", t); }, onGamepadStick(...t) { return this._z.ev("onGamepadStick", t); }, onButtonPress(...t) { return this._z.ev("onButtonPress", t); }, onButtonDown(...t) { return this._z.ev("onButtonDown", t); }, onButtonRelease(...t) { return this._z.ev("onButtonRelease", t); } };
+    /* la propriété C de l'objet t est tenue par le composant l */
+    function Z_d(t, e, C, l) {
+        if (Object.prototype.hasOwnProperty.call(t, C))
+            delete t[C];
+        let n = Z_H[C];
+        if (n !== void 0) {
+            e[n] = l;
+            return;
+        }
+        C in Z_B || Object.defineProperty(Z_B, C, { get() { let r = this._z.m[C]; return r === void 0 ? void 0 : r[C]; }, set(r) { let o = this._z.m[C]; o === void 0 ? this._z.m[C] = { [C]: r } : o[C] = r; }, configurable: !0, enumerable: !0 });
+        e.m[C] = l;
+    }
+    function Z_x(t, C) { let e = Z_H[C]; e !== void 0 ? (t[e] = t, t[C] = void 0) : t.m[C] = void 0; }
+    /* appelle les auditeurs d'un événement sans rien fabriquer ; la liste peut changer en route (un auditeur qui s'en va, un autre qui arrive) */
+    function Z_t(t, e) {
+        let n = t.handlers, r = n.arr;
+        r === null && (r = n.arr = Array.from(n.values(), s => s.o));
+        for (let o = 0; o < r.length; o++) {
+            let s = r[o];
+            if (!s.paused && (e === void 0 ? s.f() : s.f(e)) === Dn) {
+                let i = t.cancellers.get(s.n);
+                i && i();
+            }
+            if (n.arr !== r) {
+                let i = new Set;
+                for (let m = 0; m <= o; m++)
+                    i.add(r[m].n);
+                n.forEach(m => { if (!i.has(m) && (e === void 0 ? m() : m(e)) === Dn) {
+                    let u = t.cancellers.get(m);
+                    u && u();
+                } });
+                return;
+            }
+        }
+    }
+    /* ordre d'affichage, comme l'original */
+    function Z_s(d, C) { var _d, _f, _g, _h; let g = (_d = d.layerIndex) !== null && _d !== void 0 ? _d : a.game.defaultLayerIndex, y = (_f = C.layerIndex) !== null && _f !== void 0 ? _f : a.game.defaultLayerIndex; return g - y || ((_g = d.z) !== null && _g !== void 0 ? _g : 0) - ((_h = C.z) !== null && _h !== void 0 ? _h : 0); }
     function Pe(t) { var _d, _f, _g, _h; if (!t.pts)
         throw new Error('drawPolygon() requires property "pts".'); let e = t.pts.length; if (!(e < 3)) {
         if (ge(), X(t.pos), rt(t.scale), Ye(t.angle), X(t.offset), t.fill !== !1) {
@@ -1887,8 +1935,8 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         throw new Error(`Polygon's need more than two points, ${t.length} points provided`); return { id: "polygon", pts: t, colors: e.colors, uv: e.uv, tex: e.tex, radius: e.radius, draw() { Pe(Object.assign(je(this), { pts: this.pts, colors: this.colors, uv: this.uv, tex: this.tex, radius: this.radius, fill: e.fill, triangulate: e.triangulate })); }, renderArea() { return new be(this.pts); }, inspect() { return `polygon: ${this.pts.map(n => `[${n.x},${n.y}]`).join(",")}`; } }; }
     function er(t, e, n) { let r; return a.game.root.get("area").forEach(s => { if (n && n.some(u => s.is(u)))
         return; let m = s.worldArea().raycast(t, e); m && (r ? m.fraction < r.fraction && (r = m, r.object = s) : (r = m, r.object = s)); }), r; }
-    function tr(t, e, n = {}) { return { id: "rect", width: t, height: e, radius: n.radius || 0, draw() { let t = this.radius, e = this.outline; if (!t && !e && n.fill !== !1 && this.width !== void 0 && this.height !== void 0) {
-            Z_r2(void 0, this.width, this.height, this.anchor, this.color, this.opacity, this.shader, this.uniform);
+    function tr(t, e, n = {}) { return { id: "rect", width: t, height: e, radius: n.radius || 0, draw() { let z = this._z, t = z.$radius.radius, e = z.$outline.outline; if (!t && !e && n.fill !== !1 && z.$width.width !== void 0 && z.$height.height !== void 0) {
+            Z_r2(void 0, z.$width.width, z.$height.height, z.$anchor.anchor, z.$color.color, z.$opacity.opacity, z.$shader.shader, z.$uniform.uniform);
             return;
         } xe(Object.assign(je(this), { width: this.width, height: this.height, radius: t, fill: n.fill })); }, renderArea() { return new W(v(0), this.width, this.height); }, inspect() { return `rect: (${Math.ceil(this.width)}w, ${Math.ceil(this.height)}h)`; } }; }
     function Vi(t, e) { return Object.assign(Object.assign({ id: "shader", shader: t }, typeof e == "function" ? { uniform: e(), update() { this.uniform = e(); } } : { uniform: e }), { inspect() { return `shader: ${t}`; } }); }
@@ -2010,106 +2058,128 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     function Ji(...t) { return tt("camScale", "setCamScale / getCamScale"), t.length > 0 && io(...t), ao(); }
     function Zi(t) { return tt("camRot", "setCamRot / getCamRot"), t !== void 0 && uo(t), co(); }
     function ea(t = I(255, 255, 255), e = 1) { return tt("camFlash", "flash"), lo(t, e); }
-    function dn(t = []) { let e = new Map, n = [], r = {}, o = new ze, s = [], i = new Set("*"), m = a.globalOpt.tagsAsComponents, u = null, c = !1, p = { id: As(), hidden: !1, transform: new fe, children: [], parent: null, set paused(l) { if (l !== c) {
+    function dn(t = []) {
+        let e = new Map, n = [], r = {}, o = new ze, s = [], i = new Set("*"), m = a.globalOpt.tagsAsComponents, u = null, c = !1, Z = new Z_R, p = { __proto__: Z_B, _z: Z, id: As(), transform: new fe, children: [], parent: null, add(l) { let h = Array.isArray(l) ? dn(l) : l; if (h.parent)
+                throw new Error("Cannot add a game obj that already has a parent."); return h.parent = this, h.transform = dt(h), this.children.push(h), h.trigger("add", h), a.game.events.trigger("add", h), h; }, readd(l) { let h = this.children.indexOf(l); return h !== -1 && (this.children.splice(h, 1), this.children.push(l)), l; }, remove(l) { let h = this.children.indexOf(l); if (h !== -1) {
+                l.parent = null, this.children.splice(h, 1);
+                let d = C => { C.trigger("destroy"), a.game.events.trigger("destroy", C), C.children.forEach(g => d(g)); };
+                d(l);
+            } }, removeAll(l) { if (l)
+                this.get(l).forEach(h => this.remove(h));
+            else
+                for (let h of [...this.children])
+                    this.remove(h); }, fixedUpdate() { this.paused || (this.children.forEach(l => l.fixedUpdate()), this.trigger("fixedUpdate")); }, update() { if (c)
+                return; let l = p.children; for (let h = 0, d = l.length; h < d && h < l.length; h++)
+                l[h].update(); Z_g(o, "update", p); }, draw() {
+                if (Z.$hidden.hidden)
+                    return;
+                if (!Z.$canvas.canvas && !Z.$mask.mask) {
+                    let l = a.gfx.fixed, h = a.gfx.transform.m, d = h[0], C = h[1], g = h[4], y = h[5], O = h[12], A = h[13];
+                    Z.$fixed.fixed && (a.gfx.fixed = !0), X(Z.$pos.pos), rt(Z.$scale.scale), Ye(Z.$angle.angle);
+                    let R = p.children;
+                    R.length > 1 && !Z_o(R) && R.sort(Z_s), Z_g(o, "draw", p);
+                    for (let V = 0, x = R.length; V < x && V < R.length; V++)
+                        R[V].draw();
+                    h[0] = d, h[1] = C, h[4] = g, h[5] = y, h[12] = O, h[13] = A, a.gfx.fixed = l;
+                    return;
+                }
+                this.canvas && (Ce(), this.canvas.bind());
+                let l = a.gfx.fixed;
+                this.fixed && (a.gfx.fixed = !0), ge(), X(this.pos), rt(this.scale), Ye(this.angle);
+                let h = Z_o(this.children) ? this.children : this.children.sort((d, C) => { var _d, _f, _g, _h; let g = (_d = d.layerIndex) !== null && _d !== void 0 ? _d : a.game.defaultLayerIndex, y = (_f = C.layerIndex) !== null && _f !== void 0 ? _f : a.game.defaultLayerIndex; return g - y || ((_g = d.z) !== null && _g !== void 0 ? _g : 0) - ((_h = C.z) !== null && _h !== void 0 ? _h : 0); });
+                if (this.mask) {
+                    let d = { intersect: a.k.drawMasked, subtract: a.k.drawSubtracted }[this.mask];
+                    if (!d)
+                        throw new Error(`Invalid mask func: "${this.mask}"`);
+                    d(() => { h.forEach(C => C.draw()); }, () => { this.trigger("draw"); });
+                }
+                else {
+                    Z_g(o, "draw", this);
+                    for (let d = 0, C = h.length; d < C && d < h.length; d++)
+                        h[d].draw();
+                }
+                me(), a.gfx.fixed = l, this.canvas && (Ce(), this.canvas.unbind());
+            }, drawInspect() { this.hidden || (ge(), X(this.pos), rt(this.scale), Ye(this.angle), this.children.forEach(l => l.drawInspect()), this.trigger("drawInspect"), me()); }, use(l) { var _d; if (typeof l == "string")
+                return i.add(l); if (!l || typeof l != "object")
+                throw new Error(`You can only pass a component or a string to .use(), you passed a "${typeof l}"`); let h = []; l.id ? (this.unuse(l.id), r[l.id] = [], h = r[l.id], e.set(l.id, l), m && i.add(l.id)) : n.push(l); for (let C in l) {
+                if (ps.has(C))
+                    continue;
+                let g = Object.getOwnPropertyDescriptor(l, C);
+                if (g)
+                    if (typeof g.value == "function" && (l[C] = l[C].bind(this)), g.set && Object.defineProperty(l, C, { set: g.set.bind(this) }), g.get && Object.defineProperty(l, C, { get: g.get.bind(this) }), ds.has(C)) {
+                        let y = C === "add" ? () => { var _d; u = O => h.push(O), (_d = l[C]) === null || _d === void 0 ? void 0 : _d.call(l), u = null; } : l[C], O = o.on(C, y);
+                        u && u(() => O.cancel()), h.push(O.cancel);
+                    }
+                    else if (this[C] === void 0)
+                        Z_d(this, Z, C, l), h.push(() => Z_x(Z, C));
+                    else {
+                        let y = (_d = e.values().find(O => O[C] !== void 0)) === null || _d === void 0 ? void 0 : _d.id;
+                        throw new Error(`Duplicate component property: "${C}" while adding component "${l.id}"` + (y ? ` (originally added by "${y}")` : ""));
+                    }
+            } let d = () => { if (l.require) {
+                for (let C of l.require)
+                    if (!this.c(C))
+                        throw new Error(`Component "${l.id}" requires component "${C}"`);
+            } }; l.destroy && h.push(l.destroy.bind(this)), this.exists() ? (d(), l.add && (u = C => h.push(C), l.add.call(this), u = null), l.id && (this.trigger("use", l.id), a.game.events.trigger("use", this, l.id))) : l.require && h.push(this.on("add", d).cancel); }, unuse(l) { if (e.has(l)) {
+                for (let h of e.values())
+                    if (h.require && h.require.includes(l))
+                        throw new Error(`Can't unuse. Component "${h.id}" requires component "${l}"`);
+                e.delete(l), this.trigger("unuse", l), a.game.events.trigger("unuse", this, l);
+            }
+            else
+                m && i.has(l) && i.delete(l); r[l] && (r[l].forEach(h => h()), delete r[l]); }, c(l) { var _d; return (_d = e.get(l)) !== null && _d !== void 0 ? _d : null; }, get(l, h = {}) { let d = (g, y) => h.only === "comps" ? g.has(y) : h.only === "tags" ? g.is(y) : g.is(y) || g.has(y), C = h.recursive ? this.children.flatMap(function g(y) { return [y, ...y.children.flatMap(g)]; }) : this.children; if (C = C.filter(g => l ? d(g, l) : !0), h.liveUpdate) {
+                let g = O => h.recursive ? this.isAncestorOf(O) : O.parent === this, y = [];
+                y.push(a.k.onAdd(O => { g(O) && d(O, l) && C.push(O); })), y.push(a.k.onDestroy(O => { if (g(O) && d(O, l)) {
+                    let A = C.findIndex(R => R.id === O.id);
+                    A !== -1 && C.splice(A, 1);
+                } })), this.onDestroy(() => { for (let O of y)
+                    O.cancel(); });
+            } return C; }, query(l) { let h = l.hierarchy || "children", d = l.include, C = l.exclude, g = []; switch (h) {
+                case "children":
+                    g = this.children;
+                    break;
+                case "siblings":
+                    g = this.parent ? this.parent.children.filter(O => O !== this) : [];
+                    break;
+                case "ancestors":
+                    let y = this.parent;
+                    for (; y;)
+                        g.push(y), y = y.parent;
+                    break;
+                case "descendants":
+                    g = this.children.flatMap(function O(A) { return [A, ...A.children.flatMap(O)]; });
+                    break;
+            } if (d && ((l.includeOp || "and") === "and" || !Array.isArray(l.include) ? g = g.filter(O => O.is(d)) : g = g.filter(O => l.include.some(A => O.is(A)))), C && ((l.includeOp || "and") === "and" || !Array.isArray(l.include) ? g = g.filter(O => !O.is(C)) : g = g.filter(O => !l.exclude.some(A => O.is(A)))), l.visible === !0 && (g = g.filter(y => y.visible)), l.distance) {
+                if (!this.pos)
+                    throw Error("Can't do a distance query from an object without pos");
+                let y = l.distanceOp || "near", O = l.distance * l.distance;
+                y === "near" ? g = g.filter(A => A.pos && this.pos.sdist(A.pos) <= O) : g = g.filter(A => A.pos && this.pos.sdist(A.pos) > O);
+            } return l.name && (g = g.filter(y => y.name === l.name)), g; }, isAncestorOf(l) { return l.parent ? l.parent === this || this.isAncestorOf(l.parent) : !1; }, exists() { return a.game.root.isAncestorOf(this); }, is(l, h = "and") { return Array.isArray(l) ? h === "and" ? l.every(d => i.has(d)) : l.some(d => i.has(d)) : i.has(l); }, tag(l) { if (Array.isArray(l))
+                for (let h of l)
+                    i.add(h), this.trigger("tag", h), a.game.events.trigger("tag", this, h);
+            else
+                i.add(l), this.trigger("tag", l), a.game.events.trigger("tag", this, l); }, untag(l) { if (Array.isArray(l))
+                for (let h of l)
+                    i.delete(h), this.trigger("untag", h), a.game.events.trigger("untag", this, h);
+            else
+                i.delete(l), this.trigger("untag", l), a.game.events.trigger("untag", this, l); }, has(l, h = "and") { return Array.isArray(l) ? h === "and" ? l.every(d => e.has(d)) : l.some(d => e.has(d)) : e.has(l); }, on(l, h) { let d = o.on(l, h.bind(this)); return u && u(() => d.cancel()), d; }, trigger(l, ...h) { o.handlers[l] && o.trigger(l, ...h), a.game.objEvents.handlers[l] && a.game.objEvents.trigger(l, this, ...h); }, destroy() { this.parent && this.parent.remove(this); }, inspect() { var _d, _f; let l = {}; for (let [h, d] of e)
+                l[h] = (_f = (_d = d.inspect) === null || _d === void 0 ? void 0 : _d.call(d)) !== null && _f !== void 0 ? _f : null; for (let [h, d] of n.entries()) {
+                if (d.inspect) {
+                    l[h] = d.inspect();
+                    continue;
+                }
+                for (let [C, g] of Object.entries(d))
+                    typeof g != "function" && (l[C] = `${C}: ${g}`);
+            } return l; }, onAdd(l) { return this.on("add", l); }, onFixedUpdate(l) { return this.on("fixedUpdate", l); }, onUpdate(l) { return this.on("update", l); }, onDraw(l) { return this.on("draw", l); }, onDestroy(l) { return this.on("destroy", l); }, onUse(l) { return this.on("use", l); }, onUnuse(l) { return this.on("unuse", l); }, clearEvents() { o.clear(); } }, b = ["onKeyPress", "onKeyPressRepeat", "onKeyDown", "onKeyRelease", "onMousePress", "onMouseDown", "onMouseRelease", "onMouseMove", "onCharInput", "onMouseMove", "onTouchStart", "onTouchMove", "onTouchEnd", "onScroll", "onGamepadButtonPress", "onGamepadButtonDown", "onGamepadButtonRelease", "onGamepadStick", "onButtonPress", "onButtonDown", "onButtonRelease"];
+        Z.sp = l => { if (l !== c) {
             c = l;
             for (let h of s)
                 h.paused = l;
-        } }, get paused() { return c; }, get tags() { return Array.from(i); }, add(l) { let h = Array.isArray(l) ? dn(l) : l; if (h.parent)
-            throw new Error("Cannot add a game obj that already has a parent."); return h.parent = this, h.transform = dt(h), this.children.push(h), h.trigger("add", h), a.game.events.trigger("add", h), h; }, readd(l) { let h = this.children.indexOf(l); return h !== -1 && (this.children.splice(h, 1), this.children.push(l)), l; }, remove(l) { let h = this.children.indexOf(l); if (h !== -1) {
-            l.parent = null, this.children.splice(h, 1);
-            let d = C => { C.trigger("destroy"), a.game.events.trigger("destroy", C), C.children.forEach(g => d(g)); };
-            d(l);
-        } }, removeAll(l) { if (l)
-            this.get(l).forEach(h => this.remove(h));
-        else
-            for (let h of [...this.children])
-                this.remove(h); }, fixedUpdate() { this.paused || (this.children.forEach(l => l.fixedUpdate()), this.trigger("fixedUpdate")); }, update() { if (this.paused)
-            return; let l = this.children; for (let h = 0, d = l.length; h < d && h < l.length; h++)
-            l[h].update(); Z_g(o, "update", this); }, draw() { if (this.hidden)
-            return; this.canvas && (Ce(), this.canvas.bind()); let l = a.gfx.fixed; this.fixed && (a.gfx.fixed = !0), ge(), X(this.pos), rt(this.scale), Ye(this.angle); let h = Z_o(this.children) ? this.children : this.children.sort((d, C) => { var _d, _f, _g, _h; let g = (_d = d.layerIndex) !== null && _d !== void 0 ? _d : a.game.defaultLayerIndex, y = (_f = C.layerIndex) !== null && _f !== void 0 ? _f : a.game.defaultLayerIndex; return g - y || ((_g = d.z) !== null && _g !== void 0 ? _g : 0) - ((_h = C.z) !== null && _h !== void 0 ? _h : 0); }); if (this.mask) {
-            let d = { intersect: a.k.drawMasked, subtract: a.k.drawSubtracted }[this.mask];
-            if (!d)
-                throw new Error(`Invalid mask func: "${this.mask}"`);
-            d(() => { h.forEach(C => C.draw()); }, () => { this.trigger("draw"); });
-        }
-        else {
-            Z_g(o, "draw", this);
-            for (let d = 0, C = h.length; d < C && d < h.length; d++)
-                h[d].draw();
-        } me(), a.gfx.fixed = l, this.canvas && (Ce(), this.canvas.unbind()); }, drawInspect() { this.hidden || (ge(), X(this.pos), rt(this.scale), Ye(this.angle), this.children.forEach(l => l.drawInspect()), this.trigger("drawInspect"), me()); }, use(l) { var _d; if (typeof l == "string")
-            return i.add(l); if (!l || typeof l != "object")
-            throw new Error(`You can only pass a component or a string to .use(), you passed a "${typeof l}"`); let h = []; l.id ? (this.unuse(l.id), r[l.id] = [], h = r[l.id], e.set(l.id, l), m && i.add(l.id)) : n.push(l); for (let C in l) {
-            if (ps.has(C))
-                continue;
-            let g = Object.getOwnPropertyDescriptor(l, C);
-            if (g)
-                if (typeof g.value == "function" && (l[C] = l[C].bind(this)), g.set && Object.defineProperty(l, C, { set: g.set.bind(this) }), g.get && Object.defineProperty(l, C, { get: g.get.bind(this) }), ds.has(C)) {
-                    let y = C === "add" ? () => { var _d; u = O => h.push(O), (_d = l[C]) === null || _d === void 0 ? void 0 : _d.call(l), u = null; } : l[C];
-                    h.push(this.on(C, y).cancel);
-                }
-                else if (this[C] === void 0)
-                    Object.defineProperty(this, C, { get: () => l[C], set: y => l[C] = y, configurable: !0, enumerable: !0 }), h.push(() => delete this[C]);
-                else {
-                    let y = (_d = e.values().find(O => O[C] !== void 0)) === null || _d === void 0 ? void 0 : _d.id;
-                    throw new Error(`Duplicate component property: "${C}" while adding component "${l.id}"` + (y ? ` (originally added by "${y}")` : ""));
-                }
-        } let d = () => { if (l.require) {
-            for (let C of l.require)
-                if (!this.c(C))
-                    throw new Error(`Component "${l.id}" requires component "${C}"`);
-        } }; l.destroy && h.push(l.destroy.bind(this)), this.exists() ? (d(), l.add && (u = C => h.push(C), l.add.call(this), u = null), l.id && (this.trigger("use", l.id), a.game.events.trigger("use", this, l.id))) : l.require && h.push(this.on("add", d).cancel); }, unuse(l) { if (e.has(l)) {
-            for (let h of e.values())
-                if (h.require && h.require.includes(l))
-                    throw new Error(`Can't unuse. Component "${h.id}" requires component "${l}"`);
-            e.delete(l), this.trigger("unuse", l), a.game.events.trigger("unuse", this, l);
-        }
-        else
-            m && i.has(l) && i.delete(l); r[l] && (r[l].forEach(h => h()), delete r[l]); }, c(l) { var _d; return (_d = e.get(l)) !== null && _d !== void 0 ? _d : null; }, get(l, h = {}) { let d = (g, y) => h.only === "comps" ? g.has(y) : h.only === "tags" ? g.is(y) : g.is(y) || g.has(y), C = h.recursive ? this.children.flatMap(function g(y) { return [y, ...y.children.flatMap(g)]; }) : this.children; if (C = C.filter(g => l ? d(g, l) : !0), h.liveUpdate) {
-            let g = O => h.recursive ? this.isAncestorOf(O) : O.parent === this, y = [];
-            y.push(a.k.onAdd(O => { g(O) && d(O, l) && C.push(O); })), y.push(a.k.onDestroy(O => { if (g(O) && d(O, l)) {
-                let A = C.findIndex(R => R.id === O.id);
-                A !== -1 && C.splice(A, 1);
-            } })), this.onDestroy(() => { for (let O of y)
-                O.cancel(); });
-        } return C; }, query(l) { let h = l.hierarchy || "children", d = l.include, C = l.exclude, g = []; switch (h) {
-            case "children":
-                g = this.children;
-                break;
-            case "siblings":
-                g = this.parent ? this.parent.children.filter(O => O !== this) : [];
-                break;
-            case "ancestors":
-                let y = this.parent;
-                for (; y;)
-                    g.push(y), y = y.parent;
-                break;
-            case "descendants":
-                g = this.children.flatMap(function O(A) { return [A, ...A.children.flatMap(O)]; });
-                break;
-        } if (d && ((l.includeOp || "and") === "and" || !Array.isArray(l.include) ? g = g.filter(O => O.is(d)) : g = g.filter(O => l.include.some(A => O.is(A)))), C && ((l.includeOp || "and") === "and" || !Array.isArray(l.include) ? g = g.filter(O => !O.is(C)) : g = g.filter(O => !l.exclude.some(A => O.is(A)))), l.visible === !0 && (g = g.filter(y => y.visible)), l.distance) {
-            if (!this.pos)
-                throw Error("Can't do a distance query from an object without pos");
-            let y = l.distanceOp || "near", O = l.distance * l.distance;
-            y === "near" ? g = g.filter(A => A.pos && this.pos.sdist(A.pos) <= O) : g = g.filter(A => A.pos && this.pos.sdist(A.pos) > O);
-        } return l.name && (g = g.filter(y => y.name === l.name)), g; }, isAncestorOf(l) { return l.parent ? l.parent === this || this.isAncestorOf(l.parent) : !1; }, exists() { return a.game.root.isAncestorOf(this); }, is(l, h = "and") { return Array.isArray(l) ? h === "and" ? l.every(d => i.has(d)) : l.some(d => i.has(d)) : i.has(l); }, tag(l) { if (Array.isArray(l))
-            for (let h of l)
-                i.add(h), this.trigger("tag", h), a.game.events.trigger("tag", this, h);
-        else
-            i.add(l), this.trigger("tag", l), a.game.events.trigger("tag", this, l); }, untag(l) { if (Array.isArray(l))
-            for (let h of l)
-                i.delete(h), this.trigger("untag", h), a.game.events.trigger("untag", this, h);
-        else
-            i.delete(l), this.trigger("untag", l), a.game.events.trigger("untag", this, l); }, has(l, h = "and") { return Array.isArray(l) ? h === "and" ? l.every(d => e.has(d)) : l.some(d => e.has(d)) : e.has(l); }, on(l, h) { let d = o.on(l, h.bind(this)); return u && u(() => d.cancel()), d; }, trigger(l, ...h) { o.handlers[l] && o.trigger(l, ...h), a.game.objEvents.handlers[l] && a.game.objEvents.trigger(l, this, ...h); }, destroy() { this.parent && this.parent.remove(this); }, inspect() { var _d, _f; let l = {}; for (let [h, d] of e)
-            l[h] = (_f = (_d = d.inspect) === null || _d === void 0 ? void 0 : _d.call(d)) !== null && _f !== void 0 ? _f : null; for (let [h, d] of n.entries()) {
-            if (d.inspect) {
-                l[h] = d.inspect();
-                continue;
-            }
-            for (let [C, g] of Object.entries(d))
-                typeof g != "function" && (l[C] = `${C}: ${g}`);
-        } return l; }, onAdd(l) { return this.on("add", l); }, onFixedUpdate(l) { return this.on("fixedUpdate", l); }, onUpdate(l) { return this.on("update", l); }, onDraw(l) { return this.on("draw", l); }, onDestroy(l) { return this.on("destroy", l); }, onUse(l) { return this.on("use", l); }, onUnuse(l) { return this.on("unuse", l); }, clearEvents() { o.clear(); } }, b = ["onKeyPress", "onKeyPressRepeat", "onKeyDown", "onKeyRelease", "onMousePress", "onMouseDown", "onMouseRelease", "onMouseMove", "onCharInput", "onMouseMove", "onTouchStart", "onTouchMove", "onTouchEnd", "onScroll", "onGamepadButtonPress", "onGamepadButtonDown", "onGamepadButtonRelease", "onGamepadStick", "onButtonPress", "onButtonDown", "onButtonRelease"]; for (let l of b)
-        p[l] = (...h) => { var _d, _f; let d = (_f = (_d = a.app)[l]) === null || _f === void 0 ? void 0 : _f.call(_d, ...h); return s.push(d), p.onDestroy(() => d.cancel()), p.on("sceneEnter", () => { var _d, _f; s.splice(s.indexOf(d), 1); let C = (_f = (_d = a.app)[l]) === null || _f === void 0 ? void 0 : _f.call(_d, ...h); ke.replace(d, C), s.push(d); }), d; }; for (let l of t)
-        p.use(l); return p; }
+        } }, Z.gp = () => c, Z.tg = () => Array.from(i), Z.ev = (l, h) => { var _d, _f; let d = (_f = (_d = a.app)[l]) === null || _f === void 0 ? void 0 : _f.call(_d, ...h); return s.push(d), p.onDestroy(() => d.cancel()), p.on("sceneEnter", () => { var _d, _f; s.splice(s.indexOf(d), 1); let C = (_f = (_d = a.app)[l]) === null || _f === void 0 ? void 0 : _f.call(_d, ...h); ke.replace(d, C), s.push(d); }), d; };
+        for (let l of t)
+            p.use(l);
+        return p;
+    }
     var ta = () => ({ events: new ze, objEvents: new ze, root: dn([]), gravity: null, scenes: {}, currentScene: null, layers: null, defaultLayerIndex: 0, logs: [], cam: { pos: null, scale: new E(1), angle: 0, shake: 0, transform: new fe } });
     function na(t) { a.game.gravity = t ? (a.game.gravity || v(0, 1)).unit().scale(t) : null; }
     function ra() { return a.game.gravity ? a.game.gravity.len() : 0; }
@@ -2161,7 +2231,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         for (let l = b - 2; l > 0; l--)
             p.push(p[l]); return p; }; return { id: "sprite", width: 0, height: 0, frame: e.frame || 0, quad: e.quad || new q(0, 0, 1, 1), animSpeed: (_d = e.animSpeed) !== null && _d !== void 0 ? _d : 1, flipX: (_f = e.flipX) !== null && _f !== void 0 ? _f : !1, flipY: (_g = e.flipY) !== null && _g !== void 0 ? _g : !1, get sprite() { return t.toString(); }, set sprite(c) { let p = Kt(c); p && p.onLoad(b => m(this, b)); }, get animFrame() { if (!n || !r || o === null)
             return this.frame; let c = n.anims[r.name]; return typeof c == "number" ? c : c.from === void 0 || c.to === void 0 ? r.frameIndex : this.frame - Math.min(c.from, c.to); }, draw() { var _d, _f, _g; if (!n)
-            return; let c = n.frames[(_d = this.frame) !== null && _d !== void 0 ? _d : 0]; if (!c)
+            return; let c = n.frames[(_d = this._z.$frame.frame) !== null && _d !== void 0 ? _d : 0]; if (!c)
             throw new Error(`Frame not found: ${(_f = this.frame) !== null && _f !== void 0 ? _f : 0}`); if (n.slice9) {
             let { left: p, right: b, top: l, bottom: h } = n.slice9, d = n.tex.width * c.w, C = n.tex.height * c.h, g = this.width - p - b, y = this.height - l - h, O = p / d, A = b / d, R = 1 - O - A, V = l / C, x = h / C, w = 1 - V - x, S = [le(0, 0, O, V), le(O, 0, R, V), le(O + R, 0, A, V), le(0, V, O, w), le(O, V, R, w), le(O + R, V, A, w), le(0, V + w, O, x), le(O, V + w, R, x), le(O + R, V + w, A, x), le(0, 0, p, l), le(p, 0, g, l), le(p + g, 0, b, l), le(0, l, p, y), le(p, l, g, y), le(p + g, l, b, y), le(0, l + y, p, h), le(p, l + y, g, h), le(p + g, l + y, b, h)];
             for (let G = 0; G < 9; G++) {
@@ -2170,8 +2240,8 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             }
         }
         else if (!e.tiled) {
-            let p = this.quad || Z_Q;
-            Z_t2(n.tex, c.x + c.w * p.x, c.y + c.h * p.y, c.w * p.w, c.h * p.h, this.width, this.height, (this.flipX ? 1 : 0) | (this.flipY ? 2 : 0), void 0, void 0, void 0, this.anchor, this.color, this.opacity, void 0, this.shader, void 0, this.uniform);
+            let z = this._z, p = z.$quad.quad || Z_Q;
+            Z_t2(n.tex, c.x + c.w * p.x, c.y + c.h * p.y, c.w * p.w, c.h * p.h, z.$width.width, z.$height.height, (z.$flipX.flipX ? 1 : 0) | (z.$flipY.flipY ? 2 : 0), void 0, void 0, void 0, z.$anchor.anchor, z.$color.color, z.$opacity.opacity, void 0, z.$shader.shader, void 0, z.$uniform.uniform);
         }
         else
             Vt(Object.assign(je(this), { tex: n.tex, quad: c.scale((_g = this.quad) !== null && _g !== void 0 ? _g : new q(0, 0, 1, 1)), flipX: this.flipX, flipY: this.flipY, tiled: e.tiled, width: this.width, height: this.height })); }, add() { let c = Kt(t); c ? c.onLoad(p => m(this, p)) : Nt(() => m(this, Kt(t).data)); }, update() { if (!n || !r || o === null)
@@ -2207,7 +2277,10 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         } let b = n.anims[c]; if (b === void 0)
             throw new Error(`Anim not found: ${c}`); r && this.stop(), r = typeof b == "number" ? { name: c, timer: 0, loop: !1, pingpong: !1, speed: 0, frameIndex: 0, onEnd: () => { } } : { name: c, timer: 0, loop: (_f = (_d = p.loop) !== null && _d !== void 0 ? _d : b.loop) !== null && _f !== void 0 ? _f : !1, pingpong: (_h = (_g = p.pingpong) !== null && _g !== void 0 ? _g : b.pingpong) !== null && _h !== void 0 ? _h : !1, speed: (_l = (_j = p.speed) !== null && _j !== void 0 ? _j : b.speed) !== null && _l !== void 0 ? _l : 10, frameIndex: 0, onEnd: (_m = p.onEnd) !== null && _m !== void 0 ? _m : (() => { }) }, o = typeof b == "number" ? null : 1, this.frame = typeof b == "number" ? b : b.frames[0], this.trigger("animStart", c); }, stop() { if (!r)
             return; let c = r.name; r = null, this.trigger("animEnd", c); }, numFrames() { var _d; return (_d = n === null || n === void 0 ? void 0 : n.frames.length) !== null && _d !== void 0 ? _d : 0; }, getCurAnim() { return r; }, curAnim() { return r === null || r === void 0 ? void 0 : r.name; }, getAnim(c) { var _d; return (_d = n === null || n === void 0 ? void 0 : n.anims[c]) !== null && _d !== void 0 ? _d : null; }, hasAnim(c) { return !!this.getAnim(c); }, onAnimEnd(c) { return this.on("animEnd", c); }, onAnimStart(c) { return this.on("animStart", c); }, renderArea() { return new W(v(0), this.width, this.height); }, inspect() { return typeof t == "string" ? `sprite: "${t}"` : null; } }; }
-    function xa(t, e = {}) { var _d, _f; let i = null, m = null; function n(o) { var _d, _f; let s = i; if (!s || !Z_k(m, o, e, s)) {
+    function xa(t, e = {}) { var _d, _f; let i = null, m = null; function n(o) { var _d, _f; let s = i, z = o._z; if (s && z && Z_k(m, z, e, s)) {
+        let u = z.$scale.scale;
+        return e.width || (z.$width.width = s.width / ((u === null || u === void 0 ? void 0 : u.x) || 1)), z.$height.height = s.height / ((u === null || u === void 0 ? void 0 : u.y) || 1), s;
+    } {
         m = Z_n2(o, e), s = Ue(Object.assign(je(o), { text: o.text + "", size: o.textSize, font: o.font, width: e.width && o.width, align: o.align, letterSpacing: o.letterSpacing, lineSpacing: o.lineSpacing, transform: o.textTransform, styles: o.textStyles, indentAll: e.indentAll })), i = m && s.chars.length ? s : null;
     } return e.width || (o.width = s.width / (((_d = o.scale) === null || _d === void 0 ? void 0 : _d.x) || 1)), o.height = s.height / (((_f = o.scale) === null || _f === void 0 ? void 0 : _f.y) || 1), s; } let r = { id: "text", set text(o) { t = o, n(this), this.renderedText = $n(t).text; }, get text() { return t; }, textSize: (_d = e.size) !== null && _d !== void 0 ? _d : 36, font: e.font, width: (_f = e.width) !== null && _f !== void 0 ? _f : 0, height: 0, align: e.align, lineSpacing: e.lineSpacing, letterSpacing: e.letterSpacing, textTransform: e.transform, textStyles: e.styles, renderedText: t ? $n(t).text : "", add() { Nt(() => n(this)); }, draw() { He(n(this)); }, renderArea() { return new W(v(0), this.width, this.height); } }; return n(r), r; }
     function va(t, e) { return { id: "rect", width: t, height: e, draw() { it(Object.assign(je(this), { width: this.width, height: this.height })); }, renderArea() { return new W(v(0), this.width, this.height); }, inspect() { return `uvquad: (${Math.ceil(this.width)}w, ${Math.ceil(this.height)})h`; } }; }

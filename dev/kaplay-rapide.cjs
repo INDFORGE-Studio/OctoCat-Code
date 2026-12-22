@@ -168,3 +168,75 @@ function Z_k(t,e,n,r){
   for(let i of r.chars)i.color=o||j.WHITE,i.opacity=s===void 0||s===null?1:s;
   return t.o=s,t.c=o,t.r=o?o.r:0,t.g=o?o.g:0,t.b=o?o.b:0,!0}
 `;
+
+/* ---------- Un seul modèle pour tous les objets du jeu ----------
+ * L'original fabrique, pour CHAQUE objet, ses propres fonctions de lecture (pos, scale, color…) : le navigateur ne peut rien réutiliser d'un objet à l'autre,
+ * et chaque lecture devient une recherche lente (une dizaine par objet et par image). Ici tous les objets héritent du même modèle Z_B ; `_z` dit, propriété
+ * par propriété, quel composant détient la valeur (`$pos` = le composant « pos », ou la fiche elle-même si aucun composant ne l'a apportée). */
+const HOT = ["hidden", "pos", "scale", "angle", "fixed", "canvas", "mask", "layerIndex", "z", "color", "opacity", "anchor", "outline", "shader", "uniform", "width", "height", "radius",
+  "quad", "flipX", "flipY", "frame", "text", "textSize", "font", "align", "lineSpacing", "letterSpacing", "textTransform", "textStyles"];
+const INPUTS = ["onKeyPress", "onKeyPressRepeat", "onKeyDown", "onKeyRelease", "onMousePress", "onMouseDown", "onMouseRelease", "onMouseMove", "onCharInput", "onTouchStart", "onTouchMove",
+  "onTouchEnd", "onScroll", "onGamepadButtonPress", "onGamepadButtonDown", "onGamepadButtonRelease", "onGamepadStick", "onButtonPress", "onButtonDown", "onButtonRelease"];
+exports.added += `
+class Z_R{constructor(){this.m={};this.sp=this.gp=this.tg=this.ev=null;${HOT.map((n) => `this.$${n}=this;this.${n}=${n === "hidden" ? "!1" : "void 0"};`).join("")}}}
+var Z_H={${HOT.map((n) => `${n}:"$${n}"`).join()}};
+var Z_B={get paused(){return this._z.gp()},set paused(t){this._z.sp(t)},get tags(){return this._z.tg()},
+${HOT.map((n) => `get ${n}(){return this._z.$${n}.${n}},set ${n}(t){this._z.$${n}.${n}=t}`).join()},
+${INPUTS.map((n) => `${n}(...t){return this._z.ev("${n}",t)}`).join()}};
+/* la propriété C de l'objet t est tenue par le composant l */
+function Z_d(t,e,C,l){
+  if(Object.prototype.hasOwnProperty.call(t,C))delete t[C];
+  let n=Z_H[C];if(n!==void 0){e[n]=l;return}
+  C in Z_B||Object.defineProperty(Z_B,C,{get(){let r=this._z.m[C];return r===void 0?void 0:r[C]},set(r){let o=this._z.m[C];o===void 0?this._z.m[C]={[C]:r}:o[C]=r},configurable:!0,enumerable:!0});
+  e.m[C]=l}
+function Z_x(t,C){let e=Z_H[C];e!==void 0?(t[e]=t,t[C]=void 0):t.m[C]=void 0}
+/* appelle les auditeurs d'un événement sans rien fabriquer ; la liste peut changer en route (un auditeur qui s'en va, un autre qui arrive) */
+function Z_t(t,e){
+  let n=t.handlers,r=n.arr;r===null&&(r=n.arr=Array.from(n.values(),s=>s.o));
+  for(let o=0;o<r.length;o++){let s=r[o];
+    if(!s.paused&&(e===void 0?s.f():s.f(e))===Dn){let i=t.cancellers.get(s.n);i&&i()}
+    if(n.arr!==r){let i=new Set;for(let m=0;m<=o;m++)i.add(r[m].n);
+      n.forEach(m=>{if(!i.has(m)&&(e===void 0?m():m(e))===Dn){let u=t.cancellers.get(m);u&&u()}});return}}}
+/* ordre d'affichage, comme l'original */
+function Z_s(d,C){let g=d.layerIndex??a.game.defaultLayerIndex,y=C.layerIndex??a.game.defaultLayerIndex;return g-y||(d.z??0)-(C.z??0)}
+`;
+const swap = (from, to) => { const e = exports.edits.find((x) => x[1].includes(from)); if (!e) throw new Error("introuvable : " + from); e[1] = e[1].replace(from, () => to); };
+const swapAdded = (from, to) => { if (!exports.added.includes(from)) throw new Error("introuvable : " + from); exports.added = exports.added.replace(from, () => to); };
+// Auditeurs : liste prête à lire, refaite seulement si elle change.
+exports.edits.push(
+  [`var rn=class extends Map{lastID=0;push(e){let n=this.lastID;return this.set(n,e),this.lastID++,n}pushd(e){let n=this.push(e);return()=>this.delete(n)}}`,
+    `var rn=class extends Map{lastID=0;arr=null;push(e){let n=this.lastID;return this.arr=null,this.set(n,e),this.lastID++,n}pushd(e){let n=this.push(e);return()=>(this.arr=null,this.delete(n))}clear(){this.arr=null,super.clear()}}`],
+  [`let r=this.handlers.pushd(n),o=new ke(r);return this.cancellers.set(n,r),o}`, `let r=this.handlers.pushd(n),o=new ke(r);return o.f=e,o.n=n,n.o=o,this.cancellers.set(n,r),o}`],
+  [`ke=class t{paused=!1;cancel;`, `ke=class t{paused=!1;f=null;n=null;cancel;`]
+);
+swapAdded("let r=t.handlers[e];r&&r.trigger(),r=a.game.objEvents.handlers[e],r&&r.trigger(n)}", "let r=t.handlers[e];r&&Z_t(r),r=a.game.objEvents.handlers[e],r&&Z_t(r,n)}");
+// Objets : fiche `_z`, modèle commun.
+exports.edits.push(
+  [`p={id:As(),hidden:!1,transform:new fe,children:[],parent:null,set paused(l){if(l!==c){c=l;for(let h of s)h.paused=l}},get paused(){return c},get tags(){return Array.from(i)},`,
+    `Z=new Z_R,p={__proto__:Z_B,_z:Z,id:As(),transform:new fe,children:[],parent:null,`],
+  [`"onButtonRelease"];for(let l of b)p[l]=(...h)=>{let d=a.app[l]?.(...h);return s.push(d),p.onDestroy(()=>d.cancel()),p.on("sceneEnter",()=>{s.splice(s.indexOf(d),1);let C=a.app[l]?.(...h);ke.replace(d,C),s.push(d)}),d};`,
+    `"onButtonRelease"];Z.sp=l=>{if(l!==c){c=l;for(let h of s)h.paused=l}},Z.gp=()=>c,Z.tg=()=>Array.from(i),Z.ev=(l,h)=>{let d=a.app[l]?.(...h);return s.push(d),p.onDestroy(()=>d.cancel()),p.on("sceneEnter",()=>{s.splice(s.indexOf(d),1);let C=a.app[l]?.(...h);ke.replace(d,C),s.push(d)}),d};`],
+  [`else if(this[C]===void 0)Object.defineProperty(this,C,{get:()=>l[C],set:y=>l[C]=y,configurable:!0,enumerable:!0}),h.push(()=>delete this[C]);`,
+    `else if(this[C]===void 0)Z_d(this,Z,C,l),h.push(()=>Z_x(Z,C));`],
+  [`:l[C];h.push(this.on(C,y).cancel)}`, `:l[C],O=o.on(C,y);u&&u(()=>O.cancel()),h.push(O.cancel)}`],
+  // Dessin d'un objet : position gardée en six nombres, pas de pile.
+  [`draw(){if(this.hidden)return;this.canvas&&(Ce(),this.canvas.bind());`,
+    `draw(){if(Z.$hidden.hidden)return;if(!Z.$canvas.canvas&&!Z.$mask.mask){
+      let l=a.gfx.fixed,h=a.gfx.transform.m,d=h[0],C=h[1],g=h[4],y=h[5],O=h[12],A=h[13];Z.$fixed.fixed&&(a.gfx.fixed=!0),X(Z.$pos.pos),rt(Z.$scale.scale),Ye(Z.$angle.angle);
+      let R=p.children;R.length>1&&!Z_o(R)&&R.sort(Z_s),Z_g(o,"draw",p);for(let V=0,x=R.length;V<x&&V<R.length;V++)R[V].draw();
+      h[0]=d,h[1]=C,h[4]=g,h[5]=y,h[12]=O,h[13]=A,a.gfx.fixed=l;return}
+    this.canvas&&(Ce(),this.canvas.bind());`]
+);
+swapAdded("let s=t[o],i=s.layerIndex,m=s.z;", "let s=t[o]._z,i=s.$layerIndex.layerIndex,m=s.$z.z;");
+swap(`update(){if(this.paused)return;let l=this.children;`, `update(){if(c)return;let l=p.children;`);
+swap(`Z_g(o,"update",this)`, `Z_g(o,"update",p)`);
+// Rectangles et images : lus directement dans la fiche.
+swap(`draw(){let t=this.radius,e=this.outline;if(!t&&!e&&n.fill!==!1&&this.width!==void 0&&this.height!==void 0){Z_r2(void 0,this.width,this.height,this.anchor,this.color,this.opacity,this.shader,this.uniform);return}`,
+  `draw(){let z=this._z,t=z.$radius.radius,e=z.$outline.outline;if(!t&&!e&&n.fill!==!1&&z.$width.width!==void 0&&z.$height.height!==void 0){Z_r2(void 0,z.$width.width,z.$height.height,z.$anchor.anchor,z.$color.color,z.$opacity.opacity,z.$shader.shader,z.$uniform.uniform);return}`);
+swap(`let p=this.quad||Z_Q;Z_t2(n.tex,c.x+c.w*p.x,c.y+c.h*p.y,c.w*p.w,c.h*p.h,this.width,this.height,(this.flipX?1:0)|(this.flipY?2:0),void 0,void 0,void 0,this.anchor,this.color,this.opacity,void 0,this.shader,void 0,this.uniform)`,
+  `let z=this._z,p=z.$quad.quad||Z_Q;Z_t2(n.tex,c.x+c.w*p.x,c.y+c.h*p.y,c.w*p.w,c.h*p.h,z.$width.width,z.$height.height,(z.$flipX.flipX?1:0)|(z.$flipY.flipY?2:0),void 0,void 0,void 0,z.$anchor.anchor,z.$color.color,z.$opacity.opacity,void 0,z.$shader.shader,void 0,z.$uniform.uniform)`);
+exports.edits.push([`draw(){if(!n)return;let c=n.frames[this.frame??0];if(!c)`, `draw(){if(!n)return;let c=n.frames[this._z.$frame.frame??0];if(!c)`]);
+// Textes : la fiche aussi (la toute première mise en page reçoit le composant seul, qui n'a pas encore de fiche).
+swap(`function n(o){let s=i;if(!s||!Z_k(m,o,e,s)){`, `function n(o){let s=i,z=o._z;if(s&&z&&Z_k(m,z,e,s)){let u=z.$scale.scale;return e.width||(z.$width.width=s.width/(u?.x||1)),z.$height.height=s.height/(u?.y||1),s}{`);
+swapAdded("t.t!==e.text+\"\"||t.s!==e.textSize||t.f!==e.font||t.w!==(n.width&&e.width)||t.l!==e.align||t.e!==e.letterSpacing||t.n!==e.lineSpacing||t.x!==e.textTransform||t.y!==e.textStyles||t.a!==e.anchor||t.h!==e.shader||t.u!==e.uniform)return!1;\n  let o=e.color,s=e.opacity;",
+  "t.t!==e.$text.text+\"\"||t.s!==e.$textSize.textSize||t.f!==e.$font.font||t.w!==(n.width&&e.$width.width)||t.l!==e.$align.align||t.e!==e.$letterSpacing.letterSpacing||t.n!==e.$lineSpacing.lineSpacing||t.x!==e.$textTransform.textTransform||t.y!==e.$textStyles.textStyles||t.a!==e.$anchor.anchor||t.h!==e.$shader.shader||t.u!==e.$uniform.uniform)return!1;\n  let o=e.$color.color,s=e.$opacity.opacity;");
