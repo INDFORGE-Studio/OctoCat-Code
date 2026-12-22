@@ -181,7 +181,7 @@
       build: function (c) {
         var rgb = c.rgb, VW2 = c.VW, VH2 = c.VH, burst = c.burst, pop = c.pop, say = c.say, ring = c.ring;
         // fond : le ciel étoilé du monde (deux copies qui défilent doucement) + trois couches d'étoiles à des vitesses différentes
-        k.add([k.rect(VW2 + 8, VH2 + 8), k.pos(-4, -4), k.color(rgb(run.theme && window.OctoWorlds && window.OctoWorlds.themes[run.theme] ? window.OctoWorlds.themes[run.theme].sky : "#05030f")), k.fixed(), k.z(-5)]);
+        K.skyBehind(k, VW2, VH2, run.theme && window.OctoWorlds && window.OctoWorlds.themes[run.theme] ? window.OctoWorlds.themes[run.theme].sky : "#05030f");
         // le ciel fait 600 × 250 : on le répète (miroir) à droite, à gauche et en dessous pour couvrir tout l'écran
         [[-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].forEach(function (q) { k.add([k.sprite("sky", { flipX: q[0] !== 0, flipY: q[1] === 1 }), k.pos(q[0] * 600 + (VW2 > 600 ? (VW2 - 600) / 2 : 0), q[1] * 250), k.scale(2), k.z(-4)]); });
         var stars = [];

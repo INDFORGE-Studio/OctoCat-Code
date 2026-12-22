@@ -250,7 +250,7 @@
   var ksCache = {};
   function pluckBuf(midi) { // corde pincée (Karplus-Strong) calculée une fois par note
     if (ksCache[midi]) return ksCache[midi];
-    var sr = ctx.sampleRate, N = Math.max(2, Math.round(sr / midiToHz(midi))), len = Math.floor(sr * (lite ? 1.2 : 1.7)), buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0), line = new Float32Array(N), i, p, j;
+    var sr = noiseBuf.sampleRate, N = Math.max(2, Math.round(sr / midiToHz(midi))), len = Math.floor(sr * (lite ? 1.2 : 1.7)), buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0), line = new Float32Array(N), i, p, j;
     for (i = 0; i < N; i++) line[i] = Math.random() * 2 - 1;
     for (p = 0; p < 2; p++) for (i = N - 1; i > 0; i--) line[i] = 0.5 * (line[i] + line[i - 1]);
     for (i = 0; i < len; i++) { j = i % N; d[i] = line[j]; line[j] = 0.997 * 0.5 * (line[j] + line[(j + 1) % N]); }
@@ -500,7 +500,7 @@
    * Une mesure = un enregistrement en mémoire, préparé en arrière-plan par le navigateur (OfflineAudioContext) avec les mêmes instruments.
    * Pas encore prête, ou navigateur trop ancien : la mesure est jouée en direct, comme sur les autres appareils. */
   var Offline = lite ? window.OfflineAudioContext || window.webkitOfflineAudioContext : null;
-  var tapes = {}, orders = [], recording = false, taped = false, playing = [];
+  var tapes = {}, orders = [], recording = false, taped = false, playing = [], later = null;
   var TAKES = 2; // deux versions de chaque mesure calme : ses ornements sont tirés au hasard
   function tapeKey(fighting, b, take) { return WORLD + (fighting ? "f" : "c") + b + "-" + take; }
   /** Durée d'un pas : sur ces appareils le tempo est fixe (calme ou combat), pour que les enregistrements restent justes. */
@@ -516,17 +516,19 @@
     record();
   }
   function record() {
+    window.clearTimeout(later);
     if (recording || !running || !orders.length) return;
-    var job = orders.shift(), e = job.step * 2, i = 0, tape, bus;
+    var job = orders.shift(), e = job.step * 2, i = 0, rate = ctx.sampleRate / 2, tape, bus; // moitié moins de points par seconde : deux fois moins de calcul, inaudible sur ces airs doux
     try {
-      tape = new Offline(1, Math.ceil(ctx.sampleRate * (e * 8 + 2.4)), ctx.sampleRate); // 2,4 s de plus : les dernières notes s'éteignent
+      try { tape = new Offline(1, Math.ceil(rate * (e * 8 + 2.4)), rate); } // 2,4 s de plus : les dernières notes s'éteignent
+      catch { rate *= 2; tape = new Offline(1, Math.ceil(rate * (e * 8 + 2.4)), rate); } // vieux Safari : seulement la cadence de l'appareil
       bus = tape.createGain(); bus.connect(tape.destination);
     } catch { Offline = null; return; }
     recording = true;
     tape.oncomplete = function (ev) {
       recording = false;
       if (job.world === WORLD) tapes[job.key] = ev.renderedBuffer;
-      window.setTimeout(record, job.fighting === battle && !job.take ? 60 : 700); // l'air du moment vite, le reste sans se presser
+      later = window.setTimeout(record, job.fighting === battle && !job.take ? 250 : 3000); // l'air du moment d'abord ; le reste goutte à goutte, sinon le jeu ralentit pendant 20 secondes
     };
     (function slice() { // un huitième à la fois : le jeu ne saute pas une image
       var liveCtx = ctx, liveBus = BUS;
@@ -542,6 +544,7 @@
   function playTape(s, t, stepDur) {
     if (!Offline) return false;
     var b = Math.floor(s / 16) % 8, take = battle ? 0 : Math.floor(s / 128) % TAKES, buf = tapes[tapeKey(battle, b, take)] || tapes[tapeKey(battle, b, 0)];
+    for (var o = 1; !buf && o < 8; o++) buf = tapes[tapeKey(battle, (b + 8 - o) % 8, 0)]; // pas encore prête : une autre mesure du même air, plutôt que tout calculer en direct
     if (!buf) return false;
     var src = ctx.createBufferSource(), late = Math.max(0, ctx.currentTime - t);
     if (late > stepDur * 16) return true;

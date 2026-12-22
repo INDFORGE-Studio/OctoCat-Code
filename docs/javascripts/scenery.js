@@ -25,7 +25,7 @@
     k.add([k.rect(3600, 900), k.pos(-1500, 250), k.color(rgb("#150e24")), k.z(4.5)]);   // sous le monde
 
     // ---------- ciel, nuages qui dérivent, canyon + cité ----------
-    k.add([k.rect(3600, 700), k.pos(-1500, -640), k.color(rgb("#3a47b4")), k.z(-1)]);   // ciel au-dessus du décor
+    k.add([k.rect(3600, 642), k.pos(-1500, -640), k.color(rgb("#3a47b4")), k.z(-1)]);   // ciel au-dessus du décor (derrière lui, il serait peint pour rien)
     // décor prolongé de part et d'autre par des copies en miroir (écrans plus larges que 600)
     var MIRRORED = [[-600, true], [0, false], [600, true]];
     MIRRORED.forEach(function (c) { k.add([k.sprite("sky", { flipX: c[1] }), k.pos(c[0], 0), k.scale(2), k.z(0)]); });

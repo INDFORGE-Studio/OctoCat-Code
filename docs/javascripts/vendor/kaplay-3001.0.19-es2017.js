@@ -1257,9 +1257,10 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             Z_M[0] = n[0] * e[0] + n[4] * e[1], Z_M[1] = n[1] * e[0] + n[5] * e[1], Z_M[2] = n[0] * e[4] + n[4] * e[5], Z_M[3] = n[1] * e[4] + n[5] * e[5], Z_M[4] = n[0] * e[12] + n[4] * e[13] + n[12], Z_M[5] = n[1] * e[12] + n[5] * e[13] + n[13];
         }
     }
-    /* un rectangle : image t, part (e,n,r,o) de l'image, taille s × i, puis place, angle, échelle, décalage d'ancre, miroirs, couleur, opacité */
+    /* Rien n'est envoyé pour un objet tout à fait transparent (opacité 0) : la puce graphique repeignait l'écran entier trois fois par image pour des voiles invisibles.
+       un rectangle : image t, part (e,n,r,o) de l'image, taille s × i, puis place, angle, échelle, décalage d'ancre, miroirs, couleur, opacité */
     function Z_q(t, e, n, r, o, s, i, m, u, c, p, b, l, h, d, C, g, y, O) {
-        if (s <= 0 || i <= 0)
+        if (s <= 0 || i <= 0 || C === 0)
             return;
         let A = y ? ni(y) : a.gfx.defShader;
         if (!A || A instanceof ce)
@@ -1312,7 +1313,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     }
     /* rectangle uni sans arrondi ni contour (la moitié des dessins du jeu) */
     function Z_r2(t, e, n, r, o, s, i, m, V) {
-        if (e <= 0 || n <= 0)
+        if (e <= 0 || n <= 0 || s === 0)
             return;
         let u = i ? ni(i) : a.gfx.defShader;
         if (!u || u instanceof ce)

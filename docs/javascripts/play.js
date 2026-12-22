@@ -152,6 +152,13 @@
     };
   }
 
+  /** Couleur unie derrière l'image du ciel (250 de haut), seulement là où elle peut se voir : sous l'image, et 24 pixels sur les bords quand l'écran tremble. */
+  function skyBehind(k, VW, VH, hex) {
+    [[-100, -100, VW + 200, 124], [-100, 24, 124, 202], [-100, 226, VW + 200, VH - 126]].forEach(function (r) {
+      k.add([k.rect(r[2], r[3]), k.pos(r[0], r[1]), k.color(k.Color.fromHex(hex)), k.fixed(), k.z(-5)]);
+    });
+  }
+
   /** Croix de déplacement, sous le pouce gauche : on appuie n'importe où dessus et on glisse d'une direction à l'autre sans lever le doigt.
    *  diagonals : entre deux flèches, les deux sont tenues (arène) ; sinon une seule à la fois (serpent). */
   function createCross(input, diagonals) {
@@ -245,7 +252,7 @@
     var skipBtn = null, ended = false, destroyed = false, endT = 0, time = 0, mt = 0, hurtFlash = 0;
 
     /* ----- décor ----- */
-    k.add([k.rect(VW + 200, VH + 200), k.pos(-100, -100), k.color(rgb(theme.sky)), k.fixed(), k.z(-5)]);
+    if (!vertical) skyBehind(k, VW, VH, theme.sky); // une tour a ses propres bandes de ciel, qui couvrent tout l'écran
     function layer(sprite, factor, yFn, z, tint) {
       var items = [0, 1, 2].map(function () { return k.add([k.sprite(sprite), k.pos(0, 0), k.scale(2), k.color(rgb(tint)), k.z(z)]); });
       return function (cx, cy) {
@@ -1045,6 +1052,6 @@
   window.OctoPlay = {
     createRun: createRun, THEMES: THEMES, current: null, modes: {},
     // outils partagés avec play-arcade.js (entrées, boutons tactiles, texte, réglages)
-    kit: { createToast: createToast, createInput: createInput, createPad: createPad, el: el, clamp: clamp, plain: plain, rainbowHex: rainbowHex, music: music, settings: settings, menuOpen: menuOpen }
+    kit: { skyBehind: skyBehind, createToast: createToast, createInput: createInput, createPad: createPad, el: el, clamp: clamp, plain: plain, rainbowHex: rainbowHex, music: music, settings: settings, menuOpen: menuOpen }
   };
 })();

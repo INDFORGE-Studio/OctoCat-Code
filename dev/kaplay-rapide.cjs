@@ -65,9 +65,10 @@ var Z_U={},Z_P=[],Z_M=new Float64Array(6);
 /* caméra × position courante -> Z_M */
 function Z_c(t){let e=a.gfx.transform.m;if(t)Z_M[0]=e[0],Z_M[1]=e[1],Z_M[2]=e[4],Z_M[3]=e[5],Z_M[4]=e[12],Z_M[5]=e[13];
   else{let n=a.game.cam.transform.m;Z_M[0]=n[0]*e[0]+n[4]*e[1],Z_M[1]=n[1]*e[0]+n[5]*e[1],Z_M[2]=n[0]*e[4]+n[4]*e[5],Z_M[3]=n[1]*e[4]+n[5]*e[5],Z_M[4]=n[0]*e[12]+n[4]*e[13]+n[12],Z_M[5]=n[1]*e[12]+n[5]*e[13]+n[13]}}
-/* un rectangle : image t, part (e,n,r,o) de l'image, taille s × i, puis place, angle, échelle, décalage d'ancre, miroirs, couleur, opacité */
+/* Rien n'est envoyé pour un objet tout à fait transparent (opacité 0) : la puce graphique repeignait l'écran entier trois fois par image pour des voiles invisibles.
+   un rectangle : image t, part (e,n,r,o) de l'image, taille s × i, puis place, angle, échelle, décalage d'ancre, miroirs, couleur, opacité */
 function Z_q(t,e,n,r,o,s,i,m,u,c,p,b,l,h,d,C,g,y,O){
-  if(s<=0||i<=0)return;
+  if(s<=0||i<=0||C===0)return;
   let A=y?ni(y):a.gfx.defShader;if(!A||A instanceof ce)return;
   let R=a.gfx.transform.m,V=R[0],x=R[1],w=R[4],S=R[5],G=R[12],M=R[13];
   if(m!==void 0){m instanceof E||(m=v(m));G+=V*m.x+w*m.y,M+=x*m.x+S*m.y}
@@ -89,7 +90,7 @@ function Z_q(t,e,n,r,o,s,i,m,u,c,p,b,l,h,d,C,g,y,O){
   W0[I0]=m0,W0[I0+1]=m0+1,W0[I0+2]=m0+3,W0[I0+3]=m0+1,W0[I0+4]=m0+2,W0[I0+5]=m0+3,N.vn=B+32,N.in=I0+6}
 /* rectangle uni sans arrondi ni contour (la moitié des dessins du jeu) */
 function Z_r2(t,e,n,r,o,s,i,m,V){
-  if(e<=0||n<=0)return;
+  if(e<=0||n<=0||s===0)return;
   let u=i?ni(i):a.gfx.defShader;if(!u||u instanceof ce)return;
   let c=_e(r||mt),p=(c.x+1)*(e*-.5),b=(c.y+1)*(n*-.5),l=a.gfx.transform.m,h=l[12],d=l[13];
   if(V!==void 0){V instanceof E||(V=v(V));l[12]+=l[0]*V.x+l[4]*V.y,l[13]+=l[1]*V.x+l[5]*V.y}
