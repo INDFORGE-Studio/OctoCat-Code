@@ -30,6 +30,17 @@
   }
   function show(v) { return typeof v === "string" ? JSON.stringify(v) : String(v); }
 
+  /** Juste pour les valeurs montrées à l'écran, faux pour d'autres (le joueur a tapé 150 au lieu du calcul…) : le dire, sinon il croit que sa bonne réponse est refusée. */
+  function onlyShownCase(code, spec, c, got) {
+    var names = Object.keys(c.env || {}), text = String(code).split(NL).map(function (l) { return l.replace(/(#|\/\/).*$/, ""); }).join(NL);
+    function boxes(list) { return list.map(function (n) { return "« " + n + " »"; }).join(" et "); }
+    var given = names.filter(function (n) { return new RegExp("^\\s*(?:(?:let|const|var)\\s+)?" + n + "\\s*=\\s*[^=\\s]*\\s*;?\\s*$", "m").test(text); });
+    var unused = names.filter(function (n) { return !new RegExp("\\b" + n + "\\b").test(text); });
+    return "Bravo, c'est juste avec les valeurs que tu vois 👍 Mais ta réponse doit marcher avec tous les autres : " +
+      describeEnv(c.env).replace(/^A/, "a") + spec.name + " devrait valoir " + show(c.expect) + ", et là il vaut " + show(got) + ". " +
+      (given.length ? "Enlève la ligne qui donne une valeur à " + boxes(given) + " : le jeu la remplit déjà." : unused.length ? "Dans ta réponse, écris " + (unused.length > 1 ? "le nom des boîtes : " : "le nom de la boîte ") + boxes(unused) + "." : "Relis ta mission 🎯.");
+  }
+
   /**
    * spec = { name, type: "number"|"string"|"boolean", cases:[{ env, expect }], okMessage? }
    * Le premier cas est celui montré dans la scène. Les messages imitent des erreurs de compilation lisibles.
@@ -62,6 +73,7 @@
         var human = { number: "un nombre (comme 200)", string: "du texte entre guillemets (comme \"salut\")", boolean: "true ou false (vrai ou faux)" }[spec.type];
         return { ok: false, messages: [name + " doit contenir " + human + "."] };
       }
+      if (got !== c.expect && i > 0) return { ok: false, messages: [onlyShownCase(code, spec, c, got)] };
       if (got !== c.expect) {
         var tip = spec.type === "string" && typeof got === "string" && got.toLowerCase() === String(c.expect).toLowerCase() ? " (attention aux majuscules)" : "";
         return {

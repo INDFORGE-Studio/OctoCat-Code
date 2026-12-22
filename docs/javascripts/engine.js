@@ -55,6 +55,13 @@
   };
   var TRUE_WORDS = { true: 1, True: 1, vrai: 1 }, FALSE_WORDS = { false: 1, False: 1, faux: 1 };
 
+  var TIMES = "pour multiplier, le signe est l'étoile « * » (pas « × » ni « x »)";
+  /** « v_caisse » au lieu de « v_caisses », « V_Cle » au lieu de « v_cle »… : la boîte à laquelle le joueur pensait sans doute. */
+  function closeName(name, vars) {
+    function fold(n) { return n.toLowerCase().replace(/_/g, "").replace(/s$/, "").replace(/^v/, ""); }
+    return Object.keys(vars).filter(function (n) { return fold(n) === fold(name); })[0];
+  }
+
   function tokenize(src) {
     var tokens = [], i = 0, m;
     while (i < src.length) {
@@ -68,6 +75,9 @@
       if ((m = /^(===|!==)/.exec(rest))) { tokens.push({ t: "op", v: m[0].slice(0, 2) }); i += 3; continue; } // comme en JavaScript
       if ((m = /^(==|!=|<=|>=|&&|\|\|)/.exec(rest))) { tokens.push({ t: "op", v: m[0] }); i += 2; continue; }
       if ("+-*/%()<>!".indexOf(rest[0]) >= 0) { tokens.push({ t: "op", v: rest[0] }); i++; continue; }
+      if ((m = /^[“”„]([^“”„]*)[“”„]/.exec(rest))) { tokens.push({ t: "str", v: m[1] }); i += m[0].length; continue; } // guillemets courbes : certains téléphones les mettent tout seuls
+      if (/^[×∗✕✖⋅]/.test(rest)) throw new Error(TIMES);
+      if (/^[÷∕]/.test(rest)) throw new Error("pour diviser, le signe est la barre « / »");
       if (rest[0] === "=") throw new Error("« = » donne une valeur à une variable ; pour comparer deux valeurs, utilise « == ».");
       throw new Error("caractère inattendu « " + rest[0] + " »");
     }
@@ -95,7 +105,10 @@
         if (Object.prototype.hasOwnProperty.call(TRUE_WORDS, t.v)) return true;
         if (Object.prototype.hasOwnProperty.call(FALSE_WORDS, t.v)) return false;
         if (Object.prototype.hasOwnProperty.call(RESERVED, t.v)) throw new Error("« " + t.v + " » est un mot réservé, il ne peut pas être utilisé ici");
-        if (!Object.prototype.hasOwnProperty.call(vars, t.v)) throw new Error("« " + t.v + " » n'est pas défini");
+        if (!Object.prototype.hasOwnProperty.call(vars, t.v)) {
+          var near = closeName(t.v, vars);
+          throw new Error(near ? "je ne connais pas « " + t.v + " ». Tu voulais écrire « " + near + " » ?" : "« " + t.v + " » n'est pas défini");
+        }
         return vars[t.v];
       }
       if (t.v === "(") {
@@ -162,6 +175,7 @@
       return v;
     }
     var result = orExpr();
+    if (p < toks.length && toks[p].t === "id" && /^(x|fois)$/i.test(toks[p].v)) throw new Error(TIMES);
     if (p < toks.length) throw new Error("« " + toks[p].v + " » est inattendu ici");
     return result;
   }

@@ -92,3 +92,23 @@ test("langue : les consignes sont en français et sans balise HTML", () => {
     assert.ok(!/<[a-z]/i.test(text), `niveau ${id} : balise HTML dans le texte`);
   }
 });
+
+test("énigmes : une réponse presque bonne reçoit un message qui dit quoi changer (retour d'un beta-testeur, niveau 3)", () => {
+  const msg = (n, code) => { const r = v(n, code); assert.equal(r.ok, false, code); return r.messages[0]; };
+  for (const code of ["v_charge = 150", "v_charge = 6 * 25"]) {
+    assert.match(msg(3, code), /juste avec les valeurs que tu vois/, code);
+    assert.match(msg(3, code), /nom des boîtes : « v_caisses » et « v_poids_caisse »/, code);
+  }
+  assert.match(msg(3, "v_charge = v_caisses * 25"), /nom de la boîte « v_poids_caisse »\./);
+  assert.match(msg(3, "v_caisses = 6\nv_poids_caisse = 25\nv_charge = v_caisses * v_poids_caisse"), /Enlève la ligne qui donne une valeur à « v_caisses » et « v_poids_caisse »/);
+  for (const sign of ["×", "x", "X", "fois", "∗"]) assert.match(msg(3, `v_charge = v_caisses ${sign} v_poids_caisse`), /l'étoile « \* »/, sign);
+  assert.match(msg(3, "v_charge = v_caisse * v_poids_caisse"), /Tu voulais écrire « v_caisses »/);
+  assert.match(msg(3, "v_charge = v_caisses * V_poids_caisses"), /Tu voulais écrire « v_poids_caisse »/);
+  assert.match(msg(3, "v_charge = v_caisses * truc"), /« truc » n'est pas défini/);
+  assert.doesNotMatch(msg(3, "v_charge = v_caisses + v_poids_caisse"), /juste avec les valeurs/, "faux dès le premier cas : pas de bravo");
+});
+
+test("énigme 2 : les guillemets courbes d'un téléphone sont acceptés", () => {
+  assert.equal(v(2, 'v_debut = "octo"\nv_mot = v_debut + “cat”').ok, true);
+  assert.equal(v(2, 'v_debut = "octo"\nv_mot = v_debut + “chien”').ok, false);
+});
