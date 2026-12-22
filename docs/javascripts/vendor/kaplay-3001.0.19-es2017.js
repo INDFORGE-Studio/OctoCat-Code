@@ -1181,10 +1181,10 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         return new Wr(t, r, o, en.map(s => s.name));
     }
     catch (s) {
-        let m = /(?<type>^\w+) SHADER ERROR: 0:(?<line>\d+): (?<msg>.+)/, u = Es(s).match(m);
-        if (!(u === null || u === void 0 ? void 0 : u.groups))
+        let m = /(^\w+) SHADER ERROR: 0:(\d+): (.+)/, u = Es(s).match(m);
+        if (!u)
             throw s;
-        let c = Number(u.groups.line) - 14, p = u.groups.msg.trim(), b = u.groups.type.toLowerCase();
+        let c = Number(u[2]) - 14, p = u[3].trim(), b = u[1].toLowerCase();
         throw new Error(`${b} shader line ${c}: ${p}`);
     } }
     function ni(t) { var _d; if (!t)

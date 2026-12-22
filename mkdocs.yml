@@ -52,6 +52,7 @@ extra_css:
 # les <div class="octo-game" data-level="N"> et <div class="octo-scene" data-scene="…"> de la page.
 extra_javascript:
   - javascripts/compat.js
+  - javascripts/tv.js
   - javascripts/vendor/kaplay-3001.0.19-es2017.js
   - javascripts/progress.js
   - javascripts/atlas.js

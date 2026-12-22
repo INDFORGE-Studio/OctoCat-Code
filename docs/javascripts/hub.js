@@ -44,7 +44,7 @@
         k.color(rgb("#f0f6fc")), k.fixed(), k.z(32)]);
       // invite : bandeau sombre presque opaque, filets or, ombre portée ; la lueur pulse sans jamais devenir illisible
       var byTouch = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
-      var promptTxt = byTouch ? "[ TOUCHE = COMMENCER ]" : "[ CLIQUE = COMMENCER ]";
+      var promptTxt = window.OctoTV ? "[ OK = CHOISIR ]" : byTouch ? "[ TOUCHE = COMMENCER ]" : "[ CLIQUE = COMMENCER ]";
       var tw; // encadré à la taille du texte
       try { tw = k.formatText({ text: promptTxt, size: fsz(12), font: "monospace" }).width; } catch { tw = 0; }
       if (!tw || !isFinite(tw)) tw = promptTxt.length * fsz(12) * 0.62;
@@ -342,6 +342,7 @@
         grangeBtn.setAttribute("aria-label", "Entrer dans La Grange, chez Laïta");
         grangeBtn.addEventListener("click", function () { grangeBtn.blur(); goHouse(); });
         grangeBox.appendChild(grangeBtn); ctx.host.appendChild(grangeBox);
+        if (window.OctoTV && !lapDialog && !robotDlg) window.setTimeout(function () { if (!left && !entering && document.activeElement === canvas) { document.documentElement.classList.add("octo-keys"); grangeBtn.focus(); } }, 0); // sur la télé du salon : OK entre tout de suite dans La Grange
       }
       return { reset: function () {}, destroy: function () { canvas.removeEventListener("pointerdown", onHouseDown); canvas.removeEventListener("pointermove", onHouseMove); canvas.style.cursor = ""; if (grangeBox) grangeBox.remove(); picker.remove(); if (skinBox) skinBox.remove(); if (worldBox) worldBox.remove(); if (credBtn) credBtn.remove(); if (lapDialog) lapDialog.remove(); if (robotDlg) robotDlg.remove(); } };
     }

@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var S = window.OctoSprites, Buf = S.Buf, single = S.single, sheet = S.sheet;
+  var S = window.OctoSprites, Buf = S.Buf, single = S.single, sheet = S.sheet, D = S.grangeDeco;
   var OUT = "#120a20";
 
   /** « La Grange » vue de dehors : une vieille grange retapée en belle maison de campagne en pierre (elle garde son nom, ce n'est plus du tout une étable) :
@@ -53,32 +53,20 @@
     return b.outline(OUT);
   }
 
-  /** Un cadeau : 2 images (fermé, ouvert : le couvercle saute et une lueur sort). 20×22. */
-  function giftBuf(open, body, light, ribbon) {
-    var b = new Buf(20, 22), x;
-    b.rect(2, 11, 16, 11, body); b.rect(2, 11, 3, 11, light); b.rect(15, 11, 3, 11, "#00000033");
-    b.rect(9, 11, 2, 11, ribbon);
-    if (!open) {
-      b.rect(1, 7, 18, 5, light); b.rect(1, 7, 18, 1, "#ffffff55"); b.rect(9, 7, 2, 5, ribbon);
-      b.poly([[10, 7], [5, 2], [3, 5], [8, 7]], ribbon); b.poly([[10, 7], [15, 2], [17, 5], [12, 7]], ribbon); // nœud
-      b.rect(9, 5, 2, 3, "#ffffff55");
-    } else {
-      b.rect(2, 11, 16, 2, "#1d1228"); // l'intérieur sombre
-      b.poly([[2, 4], [13, 0.5], [18, 3], [8, 7]], light); b.poly([[8, 7], [18, 3], [18, 4.6], [8, 8.6]], body); // couvercle de travers
-      for (x = 4; x < 17; x += 4) b.set(x, 10, "#fff4c2"); // quelques étincelles
-    }
-    return b.outline(OUT);
-  }
-
   /** Le grand sapin (96×136, deux fois plus fin que les autres dessins, comme Papa et Maman) : cinq étages de branches poudrées de neige artificielle,
-   *  guirlandes de perles dorées, boules brillantes, sucres d'orge, nœuds, grande étoile, jupe rouge au pied. Les ampoules sont posées par la scène. */
+   *  guirlandes de perles dorées, boules brillantes, sucres d'orge, nœuds, grande étoile, jupe rouge au pied. Les ampoules sont posées par la scène.
+   *  Quatre images : 0 le sapin nu, tel qu'on l'a rentré ; 1 les deux étages du bas décorés ; 2 quatre étages ; 3 tout, avec l'étoile (TREE_FROM : à partir de quelle hauteur il est décoré). */
+  var TREE_FROM = [999, 71, 47, 0];
   var TREE_TIERS = [[16, 45, 15], [32, 67, 24], [51, 89, 32], [71, 108, 39], [88, 125, 45]]; // [haut, bas, demi-largeur]
-  function treeBuf() {
-    var b = new Buf(96, 136), CX = 48, i;
+  function treeBuf(level) {
+    var b = new Buf(96, 136), CX = 48, i, from = TREE_FROM[level];
+    function on(o) { return o[1] >= from; }
     var GREENS = ["#0b2f1d", "#124428", "#1a5c36", "#257846", "#379457", "#5cb574"];
     b.rect(43, 120, 10, 9, "#5a3a20"); b.rect(43, 120, 3, 9, "#7a5230");
+    if (level) {
     b.ellipse(CX, 130, 31, 5, "#a81f2c"); b.ellipse(CX - 3, 129, 26, 3.4, "#d43442"); // la jupe du sapin, bordée de blanc
     for (i = 0; i <= 62; i++) { var sx = 17 + i, sn = (sx + 0.5 - CX) / 31, sy = 130 + 4 * Math.sqrt(Math.max(0, 1 - sn * sn)); b.rect(sx, sy, 1, 2, i % 5 === 4 ? "#cfd9e6" : "#ffffff"); }
+    } else { b.rect(34, 129, 28, 3, "#6b4424"); b.rect(34, 129, 28, 1, "#a87848"); b.rect(36, 132, 5, 2, "#4a2c17"); b.rect(55, 132, 5, 2, "#4a2c17"); } // nu : juste son pied en bois
     TREE_TIERS.slice().reverse().forEach(function (t, ri) {
       var n = 4 - ri, top = t[0], bot = t[1], hw = t[2], fronds = 5 + n * 2, x, y;
       function edge(px) { // le bas de l'étage : des bouts de branches, un peu relevés sur les côtés
@@ -99,98 +87,45 @@
           b.poly([[bx, e - 9], [tipX, e - 2.5], [tipX - sg * 3, e], [bx, e + 3]], GREENS[1]); b.poly([[bx, e - 9], [tipX, e - 2.5], [bx, e]], function (px, py) { return GREENS[2 + (noise(px, py) % 3)]; });
           c -= sg * 2.5; e -= 0.6;
         }
+        if (bot < from + 18) { b.ellipse(c, e - 2.4, big, 1.2, GREENS[4]); b.set(c, e - 3, GREENS[5]); continue; }
         b.ellipse(c, e - 2.4, big + 0.8, 2, "#b9cfe6"); b.ellipse(c - 0.3, e - 3.2, big, 1.7, "#ffffff");
         if (n) { var c2 = CX + (c - CX) * 0.72, e2 = top + (e - top) * 0.62; b.rect(c2 - 1, e2, 3, 1, "#e8f1fb"); b.set(c2, e2 - 1, "#ffffff"); }
       }
     });
     // guirlandes de perles dorées, d'un bord à l'autre de chaque étage
-    [[36, 9.5, 3], [56, 17, 4], [77, 24, 5], [97, 30, 6], [115, 38, 5]].forEach(function (g) {
+    [[36, 9.5, 3], [56, 17, 4], [77, 24, 5], [97, 30, 6], [115, 38, 5]].filter(function (g) { return g[0] >= from; }).forEach(function (g) {
       for (var gx = -g[1]; gx <= g[1]; gx += 0.5) { var gq = gx / g[1], gy = g[0] + g[2] * (1 - gq * gq) + gq * 1.5; b.set(CX + gx, gy + 1, "#8a5a10"); b.set(CX + gx, gy, Math.floor(gx / 2) % 2 ? "#ffd54a" : "#fff3b0"); }
     });
     // boules : dégradé, reflet, attache dorée
     var RED = ["#ff8a8a", "#e3303c", "#8f1420"], BLUE = ["#a5d0ff", "#3f86ea", "#1c4696"], GOLD = ["#fff6c4", "#f7bd32", "#a86a10"], PINK = ["#ffd0ea", "#f060ae", "#9c2a6c"], VIO = ["#dcc4ff", "#9560ea", "#50289a"];
     [[41, 42, 2.6, RED], [54, 38, 2.4, BLUE], [35, 63, 3, GOLD], [47, 64, 3, PINK], [60, 61, 3, RED], [29, 84, 3.4, BLUE], [42, 86, 3.4, RED], [56, 85, 3.4, VIO], [68, 82, 3.2, GOLD],
-      [21, 102, 3.6, PINK], [35, 106, 3.6, GOLD], [51, 107, 3.8, BLUE], [65, 105, 3.6, RED], [76, 101, 3.4, PINK], [14, 119, 3.8, RED], [43, 124, 3.8, VIO], [58, 123, 3.8, GOLD], [82, 118, 3.8, BLUE]].forEach(function (o) {
+      [21, 102, 3.6, PINK], [35, 106, 3.6, GOLD], [51, 107, 3.8, BLUE], [65, 105, 3.6, RED], [76, 101, 3.4, PINK], [14, 119, 3.8, RED], [43, 124, 3.8, VIO], [58, 123, 3.8, GOLD], [82, 118, 3.8, BLUE]].filter(on).forEach(function (o) {
       var col = o[3];
       b.ellipse(o[0] + 0.5, o[1] + 0.8, o[2] + 0.7, o[2] + 0.7, "#0b2417");
       b.ellipse(o[0], o[1], o[2], o[2], function (nx, ny) { var s = nx * 0.6 + ny * 0.8; return s < -0.35 ? col[0] : s < 0.45 ? col[1] : col[2]; });
       b.set(o[0] - 1.6, o[1] - 1.6, "#ffffff"); b.rect(o[0] - 0.5, o[1] - o[2] - 1, 2, 1, "#ffe08a");
     });
     // sucres d'orge
-    [[33, 45, 1], [61, 47, -1], [22, 88, 1], [73, 87, -1], [27, 110, 1], [69, 112, -1]].forEach(function (c) {
+    [[33, 45, 1], [61, 47, -1], [22, 88, 1], [73, 87, -1], [27, 110, 1], [69, 112, -1]].filter(on).forEach(function (c) {
       for (var j = 0; j < 9; j++) { var cc = Math.floor(j / 2) % 2 ? "#ffffff" : "#e3303c"; b.set(c[0], c[1] + j, cc); b.set(c[0] + 1, c[1] + j, cc); b.set(c[0] + (c[2] > 0 ? 2 : -1), c[1] + j, "#0b2417"); }
       b.rect(c[0] + (c[2] > 0 ? 0 : -2), c[1] - 1, 4, 1, "#ffffff"); b.rect(c[0] + (c[2] > 0 ? 1 : -2), c[1] - 2, 2, 1, "#e3303c"); b.rect(c[0] + (c[2] > 0 ? 3 : -2), c[1], 1, 2, "#e3303c");
     });
     // nœuds de satin
-    [[48, 51], [36, 74], [62, 73], [50, 95]].forEach(function (r) {
+    [[48, 51], [36, 74], [62, 73], [50, 95]].filter(on).forEach(function (r) {
       b.poly([[r[0], r[1]], [r[0] - 5, r[1] - 3], [r[0] - 5, r[1] + 3]], "#d3263a"); b.poly([[r[0] + 1, r[1]], [r[0] + 6, r[1] - 3], [r[0] + 6, r[1] + 3]], "#a81a2c");
       b.rect(r[0] - 3, r[1] + 2, 2, 4, "#a81a2c"); b.rect(r[0] + 3, r[1] + 2, 2, 4, "#8a1424"); b.rect(r[0] - 1, r[1] - 1, 3, 3, "#ff6a78"); b.set(r[0] - 4, r[1] - 2, "#ff9aa4");
     });
     // la grande étoile à facettes
+    if (level === 3) {
     var P = [], a; for (i = 0; i < 10; i++) { a = -Math.PI / 2 + i * Math.PI / 5; P.push([CX + Math.cos(a) * (i % 2 ? 5.6 : 13), 14 + Math.sin(a) * (i % 2 ? 5.6 : 13)]); }
     b.poly(P, "#ffc928");
     for (i = 0; i < 10; i += 2) { b.poly([[CX, 14], P[i], P[(i + 9) % 10]], "#fff0a0"); b.poly([[CX, 14], P[i], P[(i + 1) % 10]], "#f0a51c"); }
     b.ellipse(CX, 14, 2.6, 2.6, "#fffbe4");
+    }
     return b.outline(OUT);
   }
   /** Où poser les ampoules du sapin (pixels du sprite), de haut en bas : elles s'allument dans cet ordre. */
   var TREE_BULBS = [[47, 32], [43, 36], [53, 43], [40, 52], [56, 53], [41, 59], [54, 60], [31, 72], [47, 72], [66, 74], [35, 82], [49, 83], [62, 83], [25, 88], [42, 94], [60, 94], [71, 98], [28, 104], [43, 105], [58, 105], [17, 111], [35, 114], [50, 116], [65, 116], [78, 111], [22, 121], [36, 122], [74, 121]];
-
-  /** Poêle à bois noir à foyer ouvert (40×30) : corps en fonte, grande ouverture arrondie sans vitre, plaque du dessus où dorment les chats,
-   *  pieds, dalle de pierre. Le tuyau qui monte au plafond et les flammes sont posés par la scène (l'ouverture est centrée : x 12..28, y 13..27). */
-  function fireplaceBuf() {
-    var b = new Buf(40, 30), x;
-    b.rect(3, 6, 34, 21, "#1c1c22"); b.rect(3, 6, 1, 21, "#2c2c34"); b.rect(36, 6, 1, 21, "#101014");
-    b.rect(0, 3, 40, 4, "#2c2c34"); b.rect(0, 3, 40, 1, "#52525e"); b.rect(0, 6, 40, 1, "#101014"); // plaque du dessus
-    b.rect(15, 1, 10, 3, "#26262e"); b.rect(15, 1, 10, 1, "#4a4a58"); // collier du tuyau
-    b.rect(10, 11, 20, 17, "#2c2c34"); b.ellipse(20, 12, 10, 5, "#2c2c34"); // cadre de l'ouverture
-    b.rect(12, 14, 16, 14, "#0a0606"); b.ellipse(20, 14, 8, 4.4, "#0a0606"); // foyer ouvert
-    b.rect(13, 24, 14, 3, "#4a1c0a"); for (x = 14; x < 27; x += 3) b.set(x, 24, "#c8561e"); // lit de braises
-    for (x = 6; x < 36; x += 8) { b.set(x, 9, "#3a3a46"); b.set(x, 22, "#3a3a46"); } // rivets
-    b.rect(5, 27, 3, 2, "#101014"); b.rect(32, 27, 3, 2, "#101014"); // pieds
-    b.rect(1, 28, 38, 2, "#6a6a74"); b.rect(1, 28, 38, 1, "#8a8a96"); // dalle de pierre
-    return b.outline(OUT);
-  }
-
-  /** Barre en fer où pendent les trois chaussettes de Noël (bleue : Liam, verte : Elias, rose : Izia) : 40×20. */
-  function stockingsBuf() {
-    var b = new Buf(40, 20);
-    b.rect(0, 0, 40, 2, "#26262e"); b.rect(0, 0, 40, 1, "#52525e"); b.set(0, 2, "#26262e"); b.set(39, 2, "#26262e");
-    [[5, "#2f6fd6"], [17, "#2e9a4a"], [29, "#f778ba"]].forEach(function (c) {
-      b.rect(c[0], 3, 6, 3, "#f4f8ff"); b.rect(c[0], 6, 5, 7, c[1]); b.rect(c[0], 12, 8, 4, c[1]); b.rect(c[0] + 5, 14, 1, 1, "#f4f8ff"); b.rect(c[0], 6, 1, 7, "#ffffff44");
-    });
-    return b.outline(OUT);
-  }
-
-  /** Les deux petits chats de la maison (14×12, 2 images) : un roux tigré assis (la queue remue) et un gris et blanc roulé en boule (il respire). */
-  function catBuf(kind, f) {
-    var b = new Buf(14, 12);
-    if (kind === "a") {
-      var fur = "#e8883a", dark = "#b8601e", belly = "#f6c58a";
-      b.ellipse(6, 8, 4.6, 3.8, fur); b.ellipse(6.5, 10, 3, 1.6, belly);
-      b.ellipse(10, 4.2, 3.3, 3, fur);
-      b.poly([[8, 2.4], [8.6, 0], [10.2, 1.8]], fur); b.poly([[10.8, 1.8], [12.4, 0], [12.8, 2.6]], fur); b.set(9, 1, "#f4a0a0"); b.set(12, 1, "#f4a0a0");
-      b.set(9, 4, "#1d1228"); b.set(11, 4, "#1d1228"); b.set(10, 5, "#e07a8a");
-      b.set(4, 6, dark); b.set(6, 5, dark); b.set(5, 8, dark); b.set(7, 8, dark); b.set(9, 2, dark); b.set(11, 2, dark); // rayures
-      if (f) { b.line(2, 9, 0, 10, fur); b.set(0, 11, dark); } else { b.line(2, 9, 1, 6, fur); b.set(1, 5, dark); }
-    } else {
-      var gray = "#8c93a6", white = "#f2f4fa", gdark = "#5f667a", dy = f ? -0.3 : 0;
-      b.ellipse(6.5, 8 + dy, 6, 3.6 + (f ? 0.5 : 0), gray); b.ellipse(7, 9.6, 4.2, 1.6, white);
-      b.ellipse(11, 8.4, 2.6, 2.3, white); b.set(10, 8, "#1d1228"); b.set(12, 8, "#1d1228"); b.set(11, 9, "#e07a8a");
-      b.poly([[9.4, 6.6], [10.2, 4.6], [11.4, 6.2]], gray); b.poly([[11.8, 6.2], [13, 4.6], [13.2, 7]], gray);
-      b.rect(1, 6, 3, 1, gdark); b.rect(3, 5, 3, 1, gdark); b.rect(0, 9, 3, 2, gray); b.set(0, 10, white); // la queue enroulée
-    }
-    return b.outline(OUT);
-  }
-
-  /** Pile de bûches : 30×18. */
-  function logsBuf() {
-    var b = new Buf(30, 18);
-    [[5, 13], [15, 13], [25, 13], [10, 6], [20, 6]].forEach(function (p) {
-      b.ellipse(p[0], p[1], 5, 5, "#8b5a2b"); b.ellipse(p[0], p[1], 3.2, 3.2, "#c28f52"); b.ellipse(p[0], p[1], 1.4, 1.4, "#8b5a2b");
-    });
-    return b.outline(OUT);
-  }
 
   /* ---- Papa et Maman : dessinés d'après la photo du PO, en grand (le double de la résolution des autres sprites de la scène, affichés à moitié d'échelle) ---- */
   /** Ombrage en trois bandes (clair à gauche, ton moyen, ombre à droite) pour un remplissage de polygone. */
@@ -294,13 +229,19 @@
     return b.outline(OUT);
   }
 
-  /** Maman (56×90, 4 poses) : plus petite que Papa, cheveux bruns mi-longs sur les épaules avec la frange droite, grand sourire, T-shirt blanc à petits motifs rouges noué sur la hanche,
+  /** Maman (56×90, 5 poses) : plus petite que Papa, cheveux bruns mi-longs sur les épaules avec la frange droite, grand sourire, T-shirt blanc à petits motifs rouges noué sur la hanche,
    *  jean clair troué au genou aux revers roulés, baskets blanches. Son bras gauche (à gauche du dessin) se glisse dans celui de Papa ; le bras libre fait le geste :
-   *  0 repos, 1 la cuillère en bois levée (la cheffe d'orchestre), 2 le doigt pointé (« au travail ! »), 3 la crêpe à la bouche. */
+   *  0 repos, 1 la cuillère en bois levée (la cheffe d'orchestre), 2 le doigt pointé (« au travail ! »), 3 la crêpe à la bouche, 4 « Wonder Maman » : cape rouge au vent, étoile d'or, poing levé. */
   function momBuf(pose) {
     var b = new Buf(56, 90), x;
     var SKIN = ["#f9e2c8", "#f0cfae", "#d9ad88"], TEE = ["#fbfaf8", "#ebe8e6", "#c9c7d2"], HAIR = "#3a2418", HAIR2 = "#5b3a28";
     var JEAN = band("#bcd6f2", "#94b8e2", "#6f96c6", 11, 30);
+    if (pose === 4) { // la cape, derrière tout le reste
+      b.poly([[13, 22], [27, 22], [36, 30], [44, 44], [54, 58], [55, 66], [48, 63], [46, 71], [39, 66], [35, 76], [28, 68], [14, 60], [11, 40]], function (px, py) {
+        var s = Math.sin((px - (py - 22) * 0.62) * 0.62); return s > 0.45 ? "#f0525c" : s > -0.35 ? "#d3263a" : "#96162a";
+      });
+      [[54, 58], [55, 62], [54, 65], [51, 64], [48, 63], [47, 67], [46, 71], [42, 69], [39, 66], [37, 71], [35, 76]].forEach(function (p) { b.rect(p[0] - 1, p[1] - 1, 2, 2, "#f7bd32"); }); // l'ourlet doré
+    }
     // les cheveux, derrière : mi-longs, lisses, qui frôlent les épaules
     b.poly([[10, 9], [10.4, 4], [13, 1.4], [17, 0.2], [24, 0.2], [28, 1.4], [30, 4], [30.6, 10], [31, 20], [32, 29], [30, 32], [26, 31], [26, 22], [14, 22], [14, 31], [10, 32], [8, 29], [9, 20]], function (px, py) {
       return (px + py) % 7 === 0 && py > 6 ? HAIR2 : HAIR;
@@ -361,6 +302,14 @@
       limb(b, 34, 30, 46, 30, 2.5, SKIN); limb(b, 28, 27, 34, 30, 3, SKIN);
       b.ellipse(48.5, 30.5, 2.8, 2.6, band("#f9e2c8", "#f0cfae", "#d9ad88", 46, 52)); b.rect(50, 29, 6, 2, "#f0cfae"); b.rect(50, 29, 6, 1, "#f9e2c8"); b.set(55, 30, "#d9ad88");
       limb(b, 27, 25, 30, 28, 3.7, TEE);
+    } else if (pose === 4) { // le poing levé, l'étoile d'or, le serre-tête doré
+      limb(b, 33, 28, 36.5, 14, 2.5, SKIN); limb(b, 28, 27, 33, 28, 3, SKIN);
+      b.ellipse(37, 10.6, 3.2, 3.2, band("#f9e2c8", "#f0cfae", "#d9ad88", 34, 41)); b.rect(35, 9, 5, 1, "#d9ad88"); b.rect(35, 11, 5, 1, "#d9ad88"); b.rect(35, 14, 4, 2, "#f7bd32"); b.set(35, 14, "#fff3b0");
+      limb(b, 27, 25, 29, 27, 3.7, TEE);
+      b.poly([[14, 22], [26, 22], [24, 25.4], [16, 25.4]], "#d3263a"); b.ellipse(20, 24.4, 1.7, 1.7, "#f7bd32"); // l'attache de la cape
+      var ST = [], sa; for (x = 0; x < 10; x++) { sa = -Math.PI / 2 + x * Math.PI / 5; ST.push([20 + Math.cos(sa) * (x % 2 ? 2.5 : 6), 33 + Math.sin(sa) * (x % 2 ? 2.5 : 6)]); }
+      b.poly(ST, "#f7bd32"); b.poly([ST[9], ST[0], [20, 33]], "#fff3b0"); b.poly([ST[7], ST[8], [20, 33]], "#ffe08a");
+      b.rect(12, 6, 16, 2, "#f7bd32"); b.rect(12, 6, 16, 1, "#fff3b0"); b.rect(19, 5, 3, 3, "#3fa070"); b.set(19, 5, "#9fe8c0");
     } else { // la crêpe roulée à la bouche
       limb(b, 32, 34, 30, 23, 2.5, SKIN); limb(b, 28, 28, 32, 34, 3, SKIN); b.ellipse(29.6, 20.6, 2.5, 2.5, band("#f9e2c8", "#f0cfae", "#d9ad88", 27, 33));
       b.ellipse(27, 16, 4.8, 3, function (nx, ny) { return ny < -0.3 ? "#f6cd70" : "#e0a844"; }); [[24, 16], [27, 15], [29, 16], [26, 17]].forEach(function (p) { b.set(p[0], p[1], "#a8742a"); });
@@ -495,34 +444,33 @@
     return b.outline(OUT);
   }
 
-  /** Petit pas de neige et ampoule (utilisés tels quels par la scène). */
+  /** Le papier et le ruban de chaque cadeau. */
   var GIFT_COLORS = {
-    liam: { body: "#2f6fd6", light: "#58a6ff", ribbon: "#ffd54a" },
-    elias: { body: "#2e9a4a", light: "#5fd47a", ribbon: "#ff7eb6" },
-    izia: { body: "#c23f8f", light: "#f778ba", ribbon: "#58d6ff" }
+    liam: { body: "#2f6fd6", light: "#58a6ff", ribbon: "#ffd54a", motif: "star" },
+    elias: { body: "#2e9a4a", light: "#5fd47a", ribbon: "#ff7eb6", motif: "coin" },
+    izia: { body: "#c23f8f", light: "#f778ba", ribbon: "#58d6ff", motif: "heart" }
   };
 
   function registerHouse(k) { k.loadSprite("house", single(houseBuf())); } // la maison vue de l'accueil
 
   function registerGrangeInside(k) {
-    k.loadSprite("barn-tree", single(treeBuf()));
-    k.loadSprite("barn-fire", single(fireplaceBuf()));
-    k.loadSprite("barn-logs", single(logsBuf()));
-    k.loadSprite("barn-stock", single(stockingsBuf()));
-    k.loadSprite("cat-a", sheet([catBuf("a", 0), catBuf("a", 1)], 14, 12), { sliceX: 2 });
-    k.loadSprite("cat-b", sheet([catBuf("b", 0), catBuf("b", 1)], 14, 12), { sliceX: 2 });
+    k.loadSprite("barn-tree", sheet([treeBuf(0), treeBuf(1), treeBuf(2), treeBuf(3)], 96, 136), { sliceX: 4 });
+    [["wall", D.wallBuf], ["stone", D.stoneBuf], ["beam", D.beamBuf], ["swag", D.swagBuf], ["view", D.viewBuf], ["window", D.windowBuf], ["sleigh", D.sleighBuf], ["fire", D.stoveBuf], ["stock", D.stockingsBuf],
+      ["logs", D.logsBuf], ["floor", D.floorBuf], ["rug", D.rugBuf], ["skis", D.skisBuf], ["box", D.boxBuf]].forEach(function (s) { k.loadSprite("barn-" + s[0], single(s[1]())); });
+    k.loadSprite("barn-flame", sheet([D.flameBuf(0), D.flameBuf(1), D.flameBuf(2), D.flameBuf(3)], 30, 26), { sliceX: 4 });
+    ["a", "b"].forEach(function (c) { k.loadSprite("cat-" + c, sheet([D.catBuf(c, 0), D.catBuf(c, 1)], 32, 28), { sliceX: 2 }); });
     k.loadSprite("dad", sheet([dadBuf(0), dadBuf(1), dadBuf(2), dadBuf(3)], 68, 100), { sliceX: 4 });
-    k.loadSprite("mom", sheet([momBuf(0), momBuf(1), momBuf(2), momBuf(3)], 56, 90), { sliceX: 4 });
+    k.loadSprite("mom", sheet([momBuf(0), momBuf(1), momBuf(2), momBuf(3), momBuf(4)], 56, 90), { sliceX: 5 });
     k.loadSprite("crepe", single(crepeBuf()));
     k.loadSprite("moon", single(moonBuf()));
     k.loadSprite("grange-sign", single(signBuf()));
     Object.keys(GIFT_COLORS).forEach(function (id) {
       var c = GIFT_COLORS[id];
-      k.loadSprite("gift-" + id, sheet([giftBuf(false, c.body, c.light, c.ribbon), giftBuf(true, c.body, c.light, c.ribbon)], 20, 22), { sliceX: 2 });
+      k.loadSprite("gift-" + id, sheet([D.giftBuf(false, c.body, c.light, c.ribbon, c.motif), D.giftBuf(true, c.body, c.light, c.ribbon, c.motif)], 40, 48), { sliceX: 2 });
     });
   }
 
   S.registerGrange = function (k) { registerHouse(k); registerGrangeInside(k); };
   S.registerHouse = registerHouse; S.registerGrangeInside = registerGrangeInside;
-  S.grange = { colors: GIFT_COLORS, treeBulbs: TREE_BULBS, signBulbs: SIGN_BULBS, dadBuf: dadBuf, momBuf: momBuf, crepeBuf: crepeBuf, signBuf: signBuf, houseBuf: houseBuf, giftBuf: giftBuf, treeBuf: treeBuf, fireplaceBuf: fireplaceBuf, stockingsBuf: stockingsBuf, catBuf: catBuf, logsBuf: logsBuf };
+  S.grange = { treeBulbs: TREE_BULBS, treeFrom: TREE_FROM, signBulbs: SIGN_BULBS, swagBulbs: D.swagBulbs, treeBuf: treeBuf, momBuf: momBuf, signBuf: signBuf }; // les positions des ampoules partent dans atlas.js (dev/atlas.mjs)
 })();

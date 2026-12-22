@@ -918,7 +918,8 @@
       else if (m && levels[m[1]] && levels[m[1]].run && !(opts && opts.skip)) target = "run" + m[1];
       busy = false;
       document.documentElement.setAttribute("data-octo-scene", name); // le menu ⚙ s'en sert (bouton « Accueil » seulement hors de l'accueil)
-      if (name !== "notfound") { try { window.history.replaceState(null, "", name === "hub" ? window.location.pathname : "#" + name); } catch { /* ignoré */ } }
+      // Sur une télé, la touche Retour fait « page précédente » : quitter l'accueil ajoute une page, Retour y ramène donc (tv.js) au lieu de fermer le jeu.
+      if (name !== "notfound") { try { window.history[window.OctoTV && cur.name === "hub" && name !== "hub" ? "pushState" : "replaceState"](null, "", name === "hub" ? window.location.pathname : "#" + name); } catch { /* ignoré */ } }
       k.go(target);
     }
 
@@ -986,7 +987,7 @@
       music().setMood(0); music().setBattle(false);
       applyFx();
       cur.ctrl = window.OctoPlay.createRun(k, helpers, world ? window.OctoWorlds.apply(def, world) : def, { finish: function () { goTo("level" + def.id, { skip: true }); } });
-      canvas.focus();
+      canvas.focus(); tellCursor();
     }
 
     /** Le niveau avec le titre de son monde (briefing et éditeur) : « Le Marais des Chaînes » en Python, « La Nébuleuse des Chaînes » en JavaScript… */
@@ -1017,10 +1018,10 @@
       if (levels[id].run && window.OctoPlay) k.scene("run" + id, function () { enterRun(levels[id]); });
     });
 
-    // Reprise : #levelN rouvre le niveau (s'il est débloqué), sinon on démarre au menu.
-    var start = /^#level\d+$/.test(window.location.hash) ? window.location.hash.slice(1) : "hub";
+    // Reprise : #levelN rouvre le niveau (s'il est débloqué), #grange La Grange (à mettre en favori sur une télé), sinon on démarre au menu.
+    var start = /^#(level\d+|grange)$/.test(window.location.hash) ? window.location.hash.slice(1) : "hub";
     if (/^level\d+$/.test(start) && !(levels[start.slice(5)] && P.isUnlocked(parseInt(start.slice(5), 10)))) start = "hub";
-    if (P.creditsPending() && scenes.credits) start = "credits"; // le jeu est fini mais les crédits n'ont pas été vus (page fermée en route)
+    if (P.creditsPending() && scenes.credits && start !== "grange") start = "credits"; // le jeu est fini mais les crédits n'ont pas été vus (page fermée en route)
     if (forcedStart && scenes[forcedStart]) start = forcedStart;
     k.onLoad(function () { goTo(start); });
 
@@ -1046,7 +1047,9 @@
     // iPhone / iPad : le pincement à deux doigts (deux boutons tenus en même temps) ne doit jamais zoomer la page
     document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
     // Plein écran : la souris est cachée (même dans un niveau) ; un clic molette la montre ou la cache à nouveau.
-    var root = document.documentElement, cursorToast = null;
+    // Elle reste visible à l'accueil et dans La Grange, où l'on clique dans le décor (CSS), et toujours sur une télé : le message n'arrive donc qu'au premier trajet.
+    var root = document.documentElement, cursorToast = null, cursorTold = false;
+    function tellCursor() { if (cursorTold || coarse || !root.classList.contains("octo-hide-cursor") || !/^run/.test(cur.name || "")) return; cursorTold = true; toast("Souris cachée · clic molette pour la montrer"); }
     function toast(text) {
       if (!cursorToast) { cursorToast = el("div", "octo-toast"); host.appendChild(cursorToast); }
       cursorToast.textContent = text; cursorToast.classList.add("is-on");
@@ -1068,9 +1071,10 @@
     framed();
     document.addEventListener("fullscreenchange", function () {
       framed();
-      var hide = !!document.fullscreenElement && (!window.OctoSettings || window.OctoSettings.get("hideCursor") !== false);
+      var hide = !!document.fullscreenElement && !window.OctoTV && (!window.OctoSettings || window.OctoSettings.get("hideCursor") !== false);
       root.classList.toggle("octo-hide-cursor", hide);
-      if (hide && !coarse) toast("Souris cachée · clic molette pour la montrer");
+      if (!hide) cursorTold = false;
+      tellCursor();
       window.clearTimeout(timer);
       if (!document.fullscreenElement) timer = window.setTimeout(relayout, 900); // retour à la fenêtre : format redevenu normal, sinon on recompose
     });

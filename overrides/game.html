@@ -59,7 +59,7 @@
     (function () {
       var w = "0";
       try { w = window.localStorage.getItem("octocat-code:boot") || "0"; } catch (e) { /* stockage indisponible */ }
-      if (!/^#level/.test(window.location.hash)) document.querySelector(".octo-boot").className += " octo-boot--" + (w === "1" || w === "2" ? w : "0");
+      if (!/^#(level|grange)/.test(window.location.hash)) document.querySelector(".octo-boot").className += " octo-boot--" + (w === "1" || w === "2" ? w : "0");
     })();
   </script>
   <div class="octo-fs">
