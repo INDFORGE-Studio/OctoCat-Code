@@ -178,7 +178,7 @@ const HOT = ["hidden", "pos", "scale", "angle", "fixed", "canvas", "mask", "laye
 const INPUTS = ["onKeyPress", "onKeyPressRepeat", "onKeyDown", "onKeyRelease", "onMousePress", "onMouseDown", "onMouseRelease", "onMouseMove", "onCharInput", "onTouchStart", "onTouchMove",
   "onTouchEnd", "onScroll", "onGamepadButtonPress", "onGamepadButtonDown", "onGamepadButtonRelease", "onGamepadStick", "onButtonPress", "onButtonDown", "onButtonRelease"];
 exports.added += `
-class Z_R{constructor(){this.m={};this.sp=this.gp=this.tg=this.ev=null;${HOT.map((n) => `this.$${n}=this;this.${n}=${n === "hidden" ? "!1" : "void 0"};`).join("")}}}
+class Z_R{constructor(){this.m={};this.p=this.k=this.o=null;this.c=!1;this.sp=this.gp=this.tg=this.ev=null;${HOT.map((n) => `this.$${n}=this;this.${n}=${n === "hidden" ? "!1" : "void 0"};`).join("")}}}
 var Z_H={${HOT.map((n) => `${n}:"$${n}"`).join()}};
 var Z_B={get paused(){return this._z.gp()},set paused(t){this._z.sp(t)},get tags(){return this._z.tg()},
 ${HOT.map((n) => `get ${n}(){return this._z.$${n}.${n}},set ${n}(t){this._z.$${n}.${n}=t}`).join()},
@@ -200,6 +200,19 @@ function Z_t(t,e){
 /* ordre d'affichage, comme l'original */
 function Z_s(d,C){let g=d.layerIndex??a.game.defaultLayerIndex,y=C.layerIndex??a.game.defaultLayerIndex;return g-y||(d.z??0)-(C.z??0)}
 `;
+exports.added += `
+/* parcours de l'arbre des objets, de fiche en fiche (l'original appelle une fonction différente pour chaque objet) */
+function Z_u(t){
+  if(t.c)return;let e=t.k;for(let r=0,o=e.length;r<o&&r<e.length;r++)Z_u(e[r]._z);
+  let n=t.o.handlers.update;n!==void 0&&Z_t(n),n=a.game.objEvents.handlers.update,n!==void 0&&Z_t(n,t.p)}
+function Z_w(t){
+  let l=a.gfx.fixed,h=a.gfx.transform.m,d=h[0],C=h[1],g=h[4],y=h[5],O=h[12],A=h[13];t.$fixed.fixed&&(a.gfx.fixed=!0);
+  let P=t.$pos.pos,S=t.$scale.scale,W=t.$angle.angle;P!==void 0&&X(P),S!==void 0&&rt(S),W&&Ye(W);
+  let e=t.k;e.length>1&&!Z_o(e)&&e.sort(Z_s);
+  let n=t.o.handlers.draw;n!==void 0&&Z_t(n),n=a.game.objEvents.handlers.draw,n!==void 0&&Z_t(n,t.p);
+  for(let V=0,x=e.length;V<x&&V<e.length;V++){let i=e[V]._z;if(!i.$hidden.hidden)i.$canvas.canvas||i.$mask.mask?i.p.draw():Z_w(i)}
+  h[0]=d,h[1]=C,h[4]=g,h[5]=y,h[12]=O,h[13]=A,a.gfx.fixed=l}
+`;
 const swap = (from, to) => { const e = exports.edits.find((x) => x[1].includes(from)); if (!e) throw new Error("introuvable : " + from); e[1] = e[1].replace(from, () => to); };
 const swapAdded = (from, to) => { if (!exports.added.includes(from)) throw new Error("introuvable : " + from); exports.added = exports.added.replace(from, () => to); };
 // Auditeurs : liste prête à lire, refaite seulement si elle change.
@@ -215,21 +228,16 @@ exports.edits.push(
   [`p={id:As(),hidden:!1,transform:new fe,children:[],parent:null,set paused(l){if(l!==c){c=l;for(let h of s)h.paused=l}},get paused(){return c},get tags(){return Array.from(i)},`,
     `Z=new Z_R,p={__proto__:Z_B,_z:Z,id:As(),transform:new fe,children:[],parent:null,`],
   [`"onButtonRelease"];for(let l of b)p[l]=(...h)=>{let d=a.app[l]?.(...h);return s.push(d),p.onDestroy(()=>d.cancel()),p.on("sceneEnter",()=>{s.splice(s.indexOf(d),1);let C=a.app[l]?.(...h);ke.replace(d,C),s.push(d)}),d};`,
-    `"onButtonRelease"];Z.sp=l=>{if(l!==c){c=l;for(let h of s)h.paused=l}},Z.gp=()=>c,Z.tg=()=>Array.from(i),Z.ev=(l,h)=>{let d=a.app[l]?.(...h);return s.push(d),p.onDestroy(()=>d.cancel()),p.on("sceneEnter",()=>{s.splice(s.indexOf(d),1);let C=a.app[l]?.(...h);ke.replace(d,C),s.push(d)}),d};`],
+    `"onButtonRelease"];Z.p=p,Z.k=p.children,Z.o=o,Z.sp=l=>{if(l!==c){Z.c=c=l;for(let h of s)h.paused=l}},Z.gp=()=>c,Z.tg=()=>Array.from(i),Z.ev=(l,h)=>{let d=a.app[l]?.(...h);return s.push(d),p.onDestroy(()=>d.cancel()),p.on("sceneEnter",()=>{s.splice(s.indexOf(d),1);let C=a.app[l]?.(...h);ke.replace(d,C),s.push(d)}),d};`],
   [`else if(this[C]===void 0)Object.defineProperty(this,C,{get:()=>l[C],set:y=>l[C]=y,configurable:!0,enumerable:!0}),h.push(()=>delete this[C]);`,
     `else if(this[C]===void 0)Z_d(this,Z,C,l),h.push(()=>Z_x(Z,C));`],
   [`:l[C];h.push(this.on(C,y).cancel)}`, `:l[C],O=o.on(C,y);u&&u(()=>O.cancel()),h.push(O.cancel)}`],
   // Dessin d'un objet : position gardée en six nombres, pas de pile.
   [`draw(){if(this.hidden)return;this.canvas&&(Ce(),this.canvas.bind());`,
-    `draw(){if(Z.$hidden.hidden)return;if(!Z.$canvas.canvas&&!Z.$mask.mask){
-      let l=a.gfx.fixed,h=a.gfx.transform.m,d=h[0],C=h[1],g=h[4],y=h[5],O=h[12],A=h[13];Z.$fixed.fixed&&(a.gfx.fixed=!0),X(Z.$pos.pos),rt(Z.$scale.scale),Ye(Z.$angle.angle);
-      let R=p.children;R.length>1&&!Z_o(R)&&R.sort(Z_s),Z_g(o,"draw",p);for(let V=0,x=R.length;V<x&&V<R.length;V++)R[V].draw();
-      h[0]=d,h[1]=C,h[4]=g,h[5]=y,h[12]=O,h[13]=A,a.gfx.fixed=l;return}
-    this.canvas&&(Ce(),this.canvas.bind());`]
+    `draw(){if(Z.$hidden.hidden)return;if(!Z.$canvas.canvas&&!Z.$mask.mask){Z_w(Z);return}this.canvas&&(Ce(),this.canvas.bind());`]
 );
 swapAdded("let s=t[o],i=s.layerIndex,m=s.z;", "let s=t[o]._z,i=s.$layerIndex.layerIndex,m=s.$z.z;");
-swap(`update(){if(this.paused)return;let l=this.children;`, `update(){if(c)return;let l=p.children;`);
-swap(`Z_g(o,"update",this)`, `Z_g(o,"update",p)`);
+swap(`update(){if(this.paused)return;let l=this.children;for(let h=0,d=l.length;h<d&&h<l.length;h++)l[h].update();Z_g(o,"update",this)}`, `update(){Z_u(Z)}`);
 // Rectangles et images : lus directement dans la fiche.
 swap(`draw(){let t=this.radius,e=this.outline;if(!t&&!e&&n.fill!==!1&&this.width!==void 0&&this.height!==void 0){Z_r2(void 0,this.width,this.height,this.anchor,this.color,this.opacity,this.shader,this.uniform);return}`,
   `draw(){let z=this._z,t=z.$radius.radius,e=z.$outline.outline;if(!t&&!e&&n.fill!==!1&&z.$width.width!==void 0&&z.$height.height!==void 0){Z_r2(void 0,z.$width.width,z.$height.height,z.$anchor.anchor,z.$color.color,z.$opacity.opacity,z.$shader.shader,z.$uniform.uniform);return}`);
