@@ -50,7 +50,7 @@ async function run(label, { momFirst, ...device }) {
   check((await inScene(page)) === "grange", label + " : un clic sur La Grange ouvre la grange");
   let p = await pts(page);
   check(!!p && p.gifts.length === 3 && !p.card, label + " : 3 cadeaux, aucune carte ouverte");
-  check(p.dressed === 0, label + " : à la première visite, le sapin n'est pas décoré");
+  check(p.dressed === 0 && p.mark, label + " : à la première visite, le sapin n'est pas décoré, un « ! » le signale au-dessus de Maman");
   await shot(page, label + "-2-inside");
   // 1b. Maman lance la décoration (sur la moitié des appareils ; sur les autres, elle s'en charge après le 3e cadeau, avant la lettre)
   if (opts.momFirst) {
@@ -129,6 +129,7 @@ async function run(label, { momFirst, ...device }) {
   check((await inScene(page)) === "grange", label + " : rechargée, la page reste dans la grange");
   p = await pts(page);
   check(p.dressed === 3 && p.gifts.every((g) => g.open) && p.lit === p.lights, label + " : après rechargement, cadeaux ouverts et sapin allumé");
+  check(!p.mark, label + " : sapin décoré, plus de « ! » au-dessus de Maman");
   await shot(page, label + "-6-again");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   check(!overflow, label + " : pas de défilement horizontal");
