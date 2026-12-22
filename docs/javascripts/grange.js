@@ -1,7 +1,7 @@
 /* OctoCat-Code — La Grange (la vieille grange retapée en maison de campagne de la famille) : le cadeau de Noël caché dans le jeu.
  * On y entre depuis l'accueil (la maison à côté de la niche de Laita, ou le bouton 🏠 GRANGE). À l'intérieur : poutres, guirlandes, neige à la fenêtre,
- * cheminée avec trois chaussettes, sapin et trois cadeaux, un par héros de la famille (Liam, Elias, Izia). Ouvrir un cadeau fait lire un petit mot de tonton ; quand les trois sont
- * ouverts, le sapin s'allume. Laita, la chienne, suit l'OctoCat (elle n'est pas un héros : c'est leur chienne).
+ * cheminée avec trois chaussettes, sapin et trois cadeaux, un par héros de la famille (Liam, Elias, Izia). Ouvrir un cadeau fait lire un petit mot ; quand les trois sont
+ * ouverts, le sapin s'embrase, puis viennent la lettre du Père Noël (c'est lui qui a commandé le jeu) et le mot de tonton, son lutin. Laita, la chienne, suit l'OctoCat (elle n'est pas un héros : c'est leur chienne).
  * Les textes sont en capitales sans accents (la police du canvas n'a pas les accents). Rien n'est enregistré ailleurs que dans le navigateur du joueur.
  */
 (function () {
@@ -18,11 +18,19 @@
     { id: "izia", name: "IZIA", icon: "heart", power: "LE GRAND COEUR", color: "#f778ba",
       text: "QUAND OCTOCAT PROTEGE SES AMIS ET QUE SON COEUR LE REND INVINCIBLE, C'EST UN PEU TOI. DANS CE JEU, IZIA, TU ES SON GRAND COEUR !" }
   ];
+  /** Le jeu est une commande du Père Noël : sa lettre d'abord, puis le mot de tonton, son lutin sur ce coup. */
+  var LETTER = {
+    title: "LETTRE DU PERE NOEL",
+    text: "LIAM, ELIAS, IZIA : CETTE ANNEE, MON TRAINEAU DEBORDE ET MES LUTINS NE SAVENT PAS CODER ! J'AI DONC CHOISI LE MEILLEUR LUTIN QUE JE CONNAISSE POUR FABRIQUER VOTRE JEU : VOTRE TONTON. HO HO HO !",
+    sign: "- LE PERE NOEL -"
+  };
   var FINALE = {
     title: "JOYEUX NOEL 2026 !",
-    text: "LIAM, ELIAS, IZIA : VOUS ETES LES 3 HEROS DE CE JEU, ET UNE PART DE CHACUN VIT DANS OCTOCAT. MERCI POUR TOUT... ET A BIENTOT A LA GRANGE ! LAITA AUSSI VOUS DIT OUAF !",
-    sign: "- TONTON -"
+    text: "VOUS ETES LES 3 HEROS DE CE JEU, ET UNE PART DE CHACUN VIT DANS OCTOCAT. LE PERE NOEL M'A PRETE UN BONNET DE LUTIN, MAIS PAS SES RENNES... A BIENTOT A LA GRANGE ! LAITA VOUS DIT OUAF !",
+    sign: "- TONTON, LUTIN EN CHEF -"
   };
+  var GIFT_SIGN = "- LE PERE NOEL ET SON LUTIN TONTON -";
+  var TREE_WAIT = "LE PERE NOEL A DIT : LES 3 CADEAUX D'ABORD !";
 
   /** Cadeaux déjà ouverts : { opened: { liam: true, … } }. Lecture prudente (le stockage peut manquer ou contenir n'importe quoi). */
   function load() {
@@ -39,12 +47,12 @@
   function count(s) { return HEROES.filter(function (hero) { return s.opened[hero.id]; }).length; }
   function allOpened(s) { return count(s) === HEROES.length; }
 
-  window.OctoGrange = { HEROES: HEROES, FINALE: FINALE, KEY: KEY, load: load, save: save, count: count, allOpened: allOpened };
+  window.OctoGrange = { HEROES: HEROES, LETTER: LETTER, FINALE: FINALE, GIFT_SIGN: GIFT_SIGN, TREE_WAIT: TREE_WAIT, KEY: KEY, load: load, save: save, count: count, allOpened: allOpened };
 
   if (!window.gameEngine) return;
 
   window.gameEngine.registerScene("grange", {
-    alt: "L'intérieur de La Grange, la maison de campagne de la famille, décorée pour Noël : un poêle à bois avec deux petits chats, un grand sapin, des guirlandes, la neige à la fenêtre, l'enseigne LA GRANGE, Papa et Maman bras dessus bras dessous, et trois cadeaux à ouvrir, un pour chaque héros.",
+    alt: "L'intérieur de La Grange, la maison de campagne de la famille, décorée pour Noël : un poêle à bois avec deux petits chats, un grand sapin, des guirlandes, la neige à la fenêtre, l'enseigne LA GRANGE habillée de guirlandes et d'un bonnet de Père Noël, Papa et Maman bras dessus bras dessous, et trois cadeaux à ouvrir, un pour chaque héros.",
 
     scene: function (k, h, ctx) {
       var M = window.OctoMusic, kit = window.OctoPlay && window.OctoPlay.kit;
@@ -55,7 +63,7 @@
       function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
       var fit = Math.min(1, VW / 420), u = VH / 250;
       function fsz(n) { return Math.max(7, Math.round(n * fit)); }
-      var SO = Math.max(2, Math.round(VH / 100)), SG = Math.max(2, SO - 1), ST = Math.max(3, SO);
+      var SO = Math.max(2, Math.round(VH / 100)), SG = Math.max(2, SO - 1);
       var FLOOR = Math.round(VH * 0.74), BASE = Math.round(FLOOR + (VH - FLOOR) * 0.62), GBASE = Math.round(FLOOR + (VH - FLOOR) * 0.5), TBASE = Math.round(FLOOR + (VH - FLOOR) * 0.34);
       var state = load(), alive = true, time = 0;
       var touch = false;
@@ -136,25 +144,38 @@
       });
       add([k.sprite("barn-logs"), k.pos(Math.round(VW * 0.185), FLOOR + Math.round((VH - FLOOR) * 0.28)), k.anchor("bot"), k.scale(SG), k.z(1)]);
 
-      // ----- le sapin -----
-      var treeX = Math.round(VW * 0.9); // décalé tout à droite : Papa et Maman ont pris sa place
-      add([k.sprite("barn-tree"), k.pos(treeX, TBASE), k.anchor("bot"), k.scale(ST), k.z(2)]);
-      var treeGlow = add([k.sprite("glow"), k.pos(treeX, TBASE - 24 * ST), k.anchor("center"), k.scale(ST * 1.8), k.color(rgb("#ffd27a")), k.opacity(0), k.z(1.9)]);
-      var treeLights = (window.OctoSprites.grange ? window.OctoSprites.grange.treeBulbs : []).map(function (p, n) {
-        return { o: add([k.rect(Math.max(2, ST + 1), Math.max(2, ST + 1)), k.pos(treeX + (p[0] - 17) * ST, TBASE - (46 - p[1]) * ST), k.anchor("center"), k.color(rgb(COLS[n % COLS.length])), k.opacity(0.25), k.z(2.1)]), p: n * 0.7 };
+      // ----- le sapin : aussi grand que la pièce le permet, le long du mur de droite (dessin deux fois plus fin que le reste, comme Papa et Maman) -----
+      var TW = 96, TH = 136, TS = Math.max(0.75, Math.floor(Math.min((TBASE - GY - 12 * u + 10) / TH, VW * 0.3 / TW) * 4) / 4);
+      var treeX = Math.round(VW - TW / 2 * TS - 4), treeL = treeX - TW / 2 * TS, treeR = 30 * TS, starY = TBASE - (TH - 14) * TS;
+      var G = window.OctoSprites.grange || {}, WARM = ["#fff6d8", "#ffd977"].map(rgb), COLR = COLS.map(rgb);
+      function treeAt(p) { return k.pos(treeX + (p[0] + 0.5 - TW / 2) * TS, TBASE - (TH - p[1] - 0.5) * TS); }
+      var treeGlow = add([k.sprite("glow"), k.pos(treeX, TBASE - TH * 0.48 * TS), k.anchor("center"), k.scale(TS * 2.1, TS * 2.7), k.color(rgb("#ffd98a")), k.opacity(0.2), k.z(1.9)]);
+      var rays = [0, 45, 90, 135].map(function (a) { // les rayons de l'étoile, quand tout est allumé
+        return add([k.rect(Math.round((a % 90 ? 46 : 64) * TS), Math.max(1, Math.round(1.5 * TS))), k.pos(treeX, starY), k.anchor("center"), k.rotate(a), k.color(rgb("#fff0a0")), k.opacity(0), k.z(1.95)]);
       });
+      var starGlow = add([k.sprite("glow"), k.pos(treeX, starY), k.anchor("center"), k.scale(TS), k.color(rgb("#ffe27a")), k.opacity(0.5), k.z(1.96)]);
+      add([k.sprite("barn-tree"), k.pos(treeX, TBASE), k.anchor("bot"), k.scale(TS), k.z(2)]);
+      // les ampoules : blanches et dorées dès l'arrivée, de toutes les couleurs une fois les trois cadeaux ouverts (une sur deux a son halo)
+      var bulbS = Math.max(3, Math.round(2.6 * TS)), treeLights = (G.treeBulbs || []).map(function (p, n) {
+        return {
+          halo: n % 2 ? null : add([k.sprite("glow"), treeAt(p), k.anchor("center"), k.scale(0.34 * TS), k.color(WARM[0]), k.opacity(0.4), k.z(2.05)]),
+          o: add([k.rect(bulbS, bulbS), treeAt(p), k.anchor("center"), k.color(WARM[n % 2]), k.opacity(1), k.z(2.1)]), p: n * 1.9, sp: 1.6 + (n % 5) * 0.45, n: n
+        };
+      });
+      function lightUp(l) { l.o.color = COLR[l.n % COLR.length]; if (l.halo) l.halo.color = COLR[l.n % COLR.length]; }
       var lit = allOpened(state) ? treeLights.length : 0, litT = 0, finaleOn = lit > 0;
+      if (finaleOn) treeLights.forEach(lightUp);
 
       // geometrie de l'enseigne (definie ici : la famille se place sous elle)
       var SGN = Math.max(1, Math.floor(Math.min(VW * 0.58 / 177, VH * 0.34 / 63) * 2) / 2), sX = VW / 2, sY = Math.round(VH * 0.21);
-      var pw = 175 * SGN, ph = 49 * SGN, plateTop = sY - ph / 2, signFlare = 0, emberT = 0;
+      var pw = 175 * SGN, ph = 49 * SGN, signFlare = 0, chaseT = 0;
 
       // ----- Papa et Maman, bras dessus bras dessous, à droite des cadeaux (clique sur eux : ils font un petit numéro) -----
       var SF = Math.max(2, Math.floor(Math.min(SG + 1, (TBASE - (sY + ph / 2 + 4)) / 50, VW * 0.34 / 56) * 2) / 2); // des adultes : bien plus grands que Laïta (un jack russell) ; ils tiennent sous l'enseigne, et font 56 pixels de large à deux
-      var FB = TBASE, famX = Math.round(Math.min(VW * 0.665, treeX - 17 * ST - 56 * SF - 4)), momL = famX + 28 * SF; // sol du couple, bord gauche, bord gauche de Maman
+      var FB = TBASE, famX = Math.round(Math.min(VW * 0.665, treeL + 10 * TS - 45 * SF)), momL = famX + 28 * SF; // sol du couple, bord gauche, bord gauche de Maman
       var dad = add([k.sprite("dad", { frame: 0 }), k.pos(famX, FB), k.anchor("botleft"), k.scale(SF / 2), k.z(2.2)]);
       var mom = add([k.sprite("mom", { frame: 0 }), k.pos(momL, FB), k.anchor("botleft"), k.scale(SF / 2), k.z(2.3)]);
-      var crepe = add([k.sprite("crepe"), k.pos(famX, FB), k.anchor("center"), k.scale(SF), k.opacity(0), k.z(2.6)]);
+      var crepe = add([k.sprite("crepe"), k.pos(famX, FB), k.anchor("center"), k.scale(SF), k.rotate(0), k.opacity(0), k.z(30.4)]); // lancée haut, elle passe devant l'enseigne
       var famBusy = { dad: false, mom: false }, famN = { dad: 0, mom: 0 };
       /** Un mot qui flotte en l'air puis s'efface (cris, onomatopées). */
       function say(str, px, py, color) {
@@ -259,23 +280,18 @@
       }
       function show(o, v) { o.opacity = v; o.sh.opacity = 0.8 * v; }
       function place(o, px, py) { o.pos.x = px; o.pos.y = py; o.sh.pos.x = px + 1; o.sh.pos.y = py + 1; }
-      // ----- l'enseigne : « LA GRANGE », plaque de forge en acier suspendue à deux chaînes, lettres de feu, flammes sur le bord, braises (clique dessus !) -----
-      var signGlow = add([k.sprite("glow"), k.pos(sX, sY), k.anchor("center"), k.scale(pw / 64 * 1.4, ph / 64 * 2.4), k.color(rgb("#ff7a22")), k.opacity(0.3), k.z(-4.2)]);
-      var forge = [];
-      for (i = 0; i < 13; i++) { // des flammes lèchent le bord haut de la plaque
-        var fx = sX - pw / 2 + SGN * 12 + i * (pw - SGN * 24) / 12;
-        forge.push({
-          o: add([k.rect(Math.round(6 * SGN), 10), k.pos(fx, plateTop + 2), k.anchor("bot"), k.color(rgb("#f0701a")), k.z(28.9)]),
-          inn: add([k.rect(Math.round(3 * SGN), 6), k.pos(fx, plateTop + 2), k.anchor("bot"), k.color(rgb("#ffe08a")), k.z(28.95)]),
-          p: i * 1.3, h: 0.6 + 0.4 * ((i * 7) % 5) / 4
-        });
-      }
-      add([k.sprite("grange-sign"), k.pos(sX, Math.round(sY - 37.5 * SGN)), k.anchor("top"), k.scale(SGN), k.z(29)]);
-      var signShine = add([k.rect(Math.max(6, Math.round(8 * SGN)), Math.round(ph - 16 * SGN)), k.pos(sX - pw / 2, sY), k.anchor("center"), k.color(rgb("#ffffff")), k.opacity(0), k.z(30.8)]);
+      // ----- l'enseigne : « LA GRANGE », plaque d'acier et lettres d'or, guirlande de sapin, bonnet du Père Noël ; les ampoules se poursuivent autour (clique dessus !) -----
+      var signTop = sY - 44.5 * SGN; // haut du sprite : 20 pixels de chaînes et de bonnet au-dessus de la plaque (SIGN, sprites-grange.js)
+      var signGlow = add([k.sprite("glow"), k.pos(sX, sY), k.anchor("center"), k.scale(pw / 64 * 1.3, ph / 64 * 2), k.color(rgb("#ffe6ad")), k.opacity(0.12), k.z(-4.2)]);
+      add([k.sprite("grange-sign"), k.pos(sX, Math.round(signTop)), k.anchor("top"), k.scale(SGN), k.z(29)]);
+      var signS = Math.max(3, Math.round(2.8 * SGN)), signLights = (G.signBulbs || []).map(function (p, n) {
+        return { o: add([k.rect(signS, signS), k.pos(sX + (p[0] + 0.5 - 115.5) * SGN, Math.round(signTop) + (p[1] + 0.5) * SGN), k.anchor("center"), k.color(COLR[n % COLR.length]), k.opacity(1), k.z(29.1)]), n: n };
+      });
+      var signShine = add([k.rect(Math.max(6, Math.round(8 * SGN)), Math.round(ph - 16 * SGN)), k.pos(sX - pw / 2, sY), k.anchor("center"), k.color(rgb("#ffffff")), k.opacity(0), k.z(29.5)]);
       function signHit(p) { return Math.abs(p.x - sX) < pw / 2 && Math.abs(p.y - sY) < ph / 2; }
-      function signAct() { // un coup sur la plaque : la forge s'emballe
-        signFlare = 1; sfx("boom");
-        for (var q = 0; q < 26; q++) spark(sX + k.rand(-pw / 2, pw / 2), plateTop, k.rand(-40, 40), -k.rand(40, 120) * Math.max(1, u * 0.8), k.rand(0.7, 1.4), ["#ffd54a", "#ff9a1e", "#ffffff", "#ff5c1e"][q % 4], q % 3 ? 3 : 2, 60);
+      function signAct() { // un coup sur l'enseigne : la guirlande s'emballe
+        signFlare = 1; sfx("star"); sfx("magic"); laitaHop = 0.8;
+        for (var q = 0; q < 30; q++) { var top = q % 2; spark(sX + k.rand(-pw / 2, pw / 2), sY + (top ? -ph / 2 : ph / 2), k.rand(-50, 50), top ? -k.rand(40, 110) * Math.max(1, u * 0.8) : k.rand(-10, 30), k.rand(0.7, 1.4), q % 4 ? COLS[q % COLS.length] : "#ffffff", q % 3 ? 3 : 2, 90); }
       }
       var hint = label(touch ? "TOUCHE L'ECRAN POUR MARCHER ET PRENDRE TON CADEAU" : "FLECHES : MARCHER   ESPACE : PRENDRE TON CADEAU", fsz(8), "#ffe9b0", Math.round(VW * 0.42), Math.round(VH * 0.5), 30);
       var hintMax = famX + 10 * SF - 10; // l'aide reste à gauche de Papa (qui est grand)
@@ -336,16 +352,20 @@
         sfx(first ? "star" : "bit"); if (first) sfx("magic");
         celebrate = 0.9; playO("success");
         h.tween(0.35, function (e) { g.obj.pos.y = g.baseY - Math.sin(e * Math.PI) * 8 * SG; });
-        showCard({ icon: g.hero.icon, title: "POUR " + g.hero.name, color: g.hero.color, text: g.hero.text, power: "+ POUVOIR : " + g.hero.power }, function () {
+        showCard({ icon: g.hero.icon, title: "POUR " + g.hero.name, color: g.hero.color, text: g.hero.text, power: "+ POUVOIR : " + g.hero.power, sign: GIFT_SIGN }, function () {
           if (first && allOpened(state)) h.wait(0.5).then(function () { if (alive) startFinale(); });
         });
       }
       function startFinale() {
         finaleOn = true; litT = 0;
-        burst(treeX, TBASE - 40 * ST, ["#ffd54a", "#ffffff", "#ff7eb6", "#58d6ff", "#7ee787"], 40);
+        burst(treeX, starY, ["#ffd54a", "#ffffff", "#ff7eb6", "#58d6ff", "#7ee787"], 40);
         sfx("magic"); laitaHop = 1; celebrate = 2.2; playO("success");
         h.wait(0.9).then(function () { if (alive) sfx("bark"); });
-        h.wait(2.4).then(function () { if (alive) showFinaleCard(); });
+        h.wait(2.4).then(function () { if (alive) showLetter(); });
+      }
+      /** La lettre du Père Noël, puis le mot de tonton. */
+      function showLetter() {
+        showCard({ title: LETTER.title, color: "#ff8a8a", text: LETTER.text, sign: LETTER.sign }, function () { sfx("heart"); showFinaleCard(); });
       }
       function showFinaleCard() {
         showCard({ title: FINALE.title, color: "#ffe08a", text: FINALE.text, sign: FINALE.sign, blink: true }, function () { sfx("bark"); laitaHop = 1; });
@@ -358,13 +378,13 @@
         target = standX(g); pending = g;
       }
       function treeAct() {
-        if (allOpened(state)) { showFinaleCard(); return; }
-        sfx("bit"); hint.text = "OUVRE D'ABORD LES 3 CADEAUX !"; hint.sh.text = hint.text; show(hint, 1); hintLife = 4;
+        if (allOpened(state)) { showLetter(); return; }
+        sfx("bit"); hint.text = TREE_WAIT; hint.sh.text = hint.text; show(hint, 1); hintLife = 4;
       }
-      var treeNear = function () { return Math.abs(octo.pos.x - treeX) <= 16 * ST + 10 * SO + 10; };
+      var treeNear = function () { return Math.abs(octo.pos.x - treeX) <= treeR + 10 * SO + 10; };
       function walkToTree() {
         if (treeNear()) { target = null; pending = null; treeAct(); return; }
-        target = clamp(treeX - (16 * ST + 10 * SO + 4), minX, maxX); pending = "tree";
+        target = clamp(treeX - (treeR + 10 * SO + 4), minX, maxX); pending = "tree";
       }
 
       // ----- entrées : flèches (réglages du joueur), clavier, souris et doigt -----
@@ -374,6 +394,7 @@
         if (menuOpen()) return;
         if (card) { closeCard(); return; }
         for (var q = 0; q < gifts.length; q++) if (nearOf(gifts[q])) { openGift(gifts[q]); return; }
+        if (treeNear() && Math.abs(octo.pos.x - treeX) < Math.abs(octo.pos.x - (famX + 28 * SF))) { treeAct(); return; } // entre Maman et le sapin : le plus proche
         if (famNear()) { famAct(octo.pos.x < momL + 4 * SF ? "dad" : "mom"); return; }
         if (treeNear()) treeAct();
       }
@@ -383,8 +404,9 @@
       function toLocal(e) { var r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * VW / r.width, y: (e.clientY - r.top) * VH / r.height }; }
       function hit(p) {
         for (var q = 0; q < gifts.length; q++) { var g = gifts[q]; if (Math.abs(p.x - g.x) < 11 * SG + 3 && p.y > GBASE - 26 * SG && p.y < GBASE + 20 * SG) return g; }
-        if (Math.abs(p.x - treeX) < 17 * ST + 4 && p.y > TBASE - 48 * ST && p.y < TBASE + 6) return "tree";
-        return catAt(p) || famHit(p) || (signHit(p) ? "sign" : null);
+        var ty = (p.y - (TBASE - TH * TS)) / (TH * TS); // 0 à l'étoile, 1 au pied : la zone suit le cône
+        var onTree = ty > -0.03 && ty < 1.05 && Math.abs(p.x - treeX) < (12 + 38 * Math.min(1, ty)) * TS;
+        return catAt(p) || famHit(p) || (onTree ? "tree" : null) || (signHit(p) ? "sign" : null);
       }
       function onDown(e) {
         if (menuOpen() || (e.pointerType === "mouse" && e.button !== 0)) return;
@@ -458,21 +480,27 @@
           c.o.frame = Math.floor(time * c.rate) % 2;
           if (c.hop > 0) { c.hop -= dt * 2.2; c.o.pos.y = c.hop > 0 ? catBase - Math.sin(c.hop * Math.PI) * 7 * SG : catBase; }
         });
-        forge.forEach(function (f) {
-          var a1 = 0.7 + 0.3 * Math.sin(time * 11 + f.p), a2 = 0.7 + 0.3 * Math.sin(time * 15 + f.p * 2), m = 1 + signFlare * 1.6;
-          f.o.height = Math.max(2, Math.round(15 * SGN * f.h * a1 * m)); f.inn.height = Math.max(2, Math.round(9 * SGN * f.h * a2 * m));
+        signFlare = Math.max(0, signFlare - dt * 0.4);
+        var step0 = Math.floor(chaseT), step; chaseT += dt * (3.5 + 14 * Math.min(1, signFlare * 2)); step = Math.floor(chaseT);
+        if (step !== step0) signLights.forEach(function (l) { // les ampoules se poursuivent : une sur trois à fond ; emballée, chacune change aussi de couleur
+          l.o.opacity = (((l.n - step) % 3) + 3) % 3 === 0 ? 1 : 0.4;
+          if (signFlare > 0) l.o.color = COLR[(l.n + step) % COLR.length];
         });
-        signFlare = Math.max(0, signFlare - dt * 1.2);
-        signGlow.opacity = 0.26 + 0.06 * Math.sin(time * 2.4) + 0.25 * signFlare;
-        emberT -= dt; if (emberT <= 0) { emberT = 0.16; spark(sX + k.rand(-pw / 2, pw / 2), plateTop, k.rand(-8, 8), -k.rand(20, 46) * Math.max(1, u * 0.8), k.rand(0.8, 1.6), ["#ffd54a", "#ff9a1e", "#ff5c1e"][Math.floor(k.rand(0, 3))], 2, 0); }
+        signGlow.opacity = 0.11 + 0.02 * Math.sin(time * 2) + 0.2 * signFlare;
         var shineP = (time % 4.5) / 1.4; signShine.opacity = shineP < 1 ? 0.16 * Math.sin(shineP * Math.PI) : 0; signShine.pos.x = sX - pw / 2 + pw * Math.min(1, shineP);
         gifts.forEach(function (g) {
           if (!state.opened[g.id]) g.glow.opacity = 0.22 + 0.16 * Math.sin(time * 3 + g.x);
           if (g.icon) g.icon.pos.y = g.baseY - 27 * SG + Math.sin(time * 2.4 + g.x) * 3;
         });
-        if (finaleOn && lit < treeLights.length) { litT += dt; if (litT > 0.2) { litT = 0; lit++; sfx("bit"); } }
-        treeLights.forEach(function (l, n) { l.o.opacity = n < lit ? 0.6 + 0.4 * Math.abs(Math.sin(time * 3 + l.p)) : 0.25; });
-        treeGlow.opacity = lit ? 0.12 + 0.1 * Math.sin(time * 2) + 0.12 * (lit / treeLights.length) : 0;
+        if (finaleOn && lit < treeLights.length) { litT += dt; if (litT > 0.08) { litT = 0; lightUp(treeLights[lit]); if (lit % 3 === 0) sfx("bit"); lit++; } }
+        treeLights.forEach(function (l) {
+          var tw = Math.abs(Math.sin(time * l.sp + l.p)); l.o.opacity = 0.6 + 0.4 * tw;
+          if (l.halo) l.halo.opacity = (l.n < lit ? 0.45 : 0.3) + 0.45 * tw;
+        });
+        var full = treeLights.length ? lit / treeLights.length : 0;
+        treeGlow.opacity = 0.24 + 0.04 * Math.sin(time * 1.7) + 0.16 * full;
+        starGlow.opacity = 0.45 + 0.15 * Math.sin(time * 2.6) + 0.25 * full;
+        rays.forEach(function (o, n) { o.angle = n * 45 + time * 14; o.opacity = full * (0.4 + 0.2 * Math.sin(time * 3 + n * 1.6)); });
         if (hintLife > 0) { hintLife -= dt; if (hintLife < 1.5) show(hint, Math.max(0, hintLife / 1.5)); }
         // neige à la fenêtre ; confettis quand le sapin est allumé
         snowT -= dt;
@@ -495,7 +523,7 @@
       window.OctoGrange.points = function () {
         var r = canvas.getBoundingClientRect(), f = r.width / VW;
         function P(px, py) { return { x: r.left + px * f, y: r.top + py * f }; }
-        return { gifts: gifts.map(function (g) { var p = P(g.x, GBASE - 10 * SG); p.id = g.id; p.open = !!state.opened[g.id]; return p; }), tree: P(treeX, TBASE - 20 * ST), octo: P(octo.pos.x, BASE - 30), card: !!card, lit: lit, lights: treeLights.length, dad: P(famX + 22 * SF, FB - 25 * SF), mom: P(momL + 10 * SF, FB - 20 * SF), cat: P(cats[0].x, catBase - 6 * SG), frames: { dad: dad.frame, mom: mom.frame, hop: cats[0].hop } };
+        return { gifts: gifts.map(function (g) { var p = P(g.x, GBASE - 10 * SG); p.id = g.id; p.open = !!state.opened[g.id]; return p; }), tree: P(treeX, TBASE - TH * 0.4 * TS), sign: P(sX, sY), octo: P(octo.pos.x, BASE - 30), card: !!card, lit: lit, lights: treeLights.length, dad: P(famX + 22 * SF, FB - 25 * SF), mom: P(momL + 10 * SF, FB - 20 * SF), cat: P(cats[0].x, catBase - 6 * SG), frames: { dad: dad.frame, mom: mom.frame, hop: cats[0].hop } };
       };
       sfx("checkpoint");
       return {

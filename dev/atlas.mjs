@@ -44,7 +44,7 @@ const out = await page.evaluate(({ SIZE, GAP }) => {
   return {
     white: [(white[0] + 2) / SIZE, (white[1] + 2) / SIZE],
     pixels: (() => { const d = ctx.getImageData(0, 0, SIZE, SIZE).data; let s = ""; for (let i = 0; i < d.length; i += 32768) s += String.fromCharCode.apply(null, d.subarray(i, i + 32768)); return btoa(s); })(), sprites,
-    data: { palette: S.palette, cities: S.cities, cityMeta: S.cityMeta, worldSprites: S.worldSprites, grange: { treeBulbs: S.grange.treeBulbs } }, // ce que le jeu lit encore des dessinateurs
+    data: { palette: S.palette, cities: S.cities, cityMeta: S.cityMeta, worldSprites: S.worldSprites, grange: { treeBulbs: S.grange.treeBulbs, signBulbs: S.grange.signBulbs } }, // ce que le jeu lit encore des dessinateurs
     used: Math.max(...skyline)
   };
 }, { SIZE, GAP });

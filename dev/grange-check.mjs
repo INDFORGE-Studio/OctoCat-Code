@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { chromium, devices } from "playwright";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SITE = path.join(ROOT, "site"), OUT = path.join(ROOT, "dev", "shots"), BASE = "/OctoCat-Code/", PORT = 4198;
+const SITE = path.join(ROOT, "site"), OUT = path.join(ROOT, "dev", "shots"), BASE = "/OctoCat-Code/", PORT = Number(process.env.PORT) || 4198; // PORT=4199 … : plusieurs appareils contrôlés en même temps
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 fs.mkdirSync(OUT, { recursive: true });
 const server = http.createServer((req, res) => {
@@ -69,12 +69,18 @@ async function run(label, opts) {
   // 3. le sapin s'allume, le mot final apparaît
   let fin = false;
   for (let t = 0; t < 60 && !fin; t++) { await wait(page, 200); fin = (await pts(page)).card; }
-  check(fin, label + " : le mot final de Noël apparaît quand les 3 cadeaux sont ouverts");
+  check(fin, label + " : la lettre du Père Noël apparaît quand les 3 cadeaux sont ouverts");
+  await shot(page, label + "-4-letter");
+  await wait(page, 600);
+  await page.keyboard.press("Enter");
+  await wait(page, 500);
+  check((await pts(page)).card, label + " : le mot de tonton suit la lettre du Père Noël");
   await shot(page, label + "-4-finale");
   await wait(page, 600);
   await page.keyboard.press("Enter");
   await wait(page, 500);
   p = await pts(page);
+  check(!p.card, label + " : les deux cartes de fin sont lues, plus rien ne cache la grange");
   for (let t = 0; t < 40 && p.lit !== p.lights; t++) { await wait(page, 200); p = await pts(page); } // les ampoules s'allument une à une
   check(p.lit === p.lights, label + " : le sapin est allumé");
   await shot(page, label + "-5-tree");

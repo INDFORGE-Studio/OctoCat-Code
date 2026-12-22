@@ -35,14 +35,23 @@ test("grange : tous les textes sont en capitales sans accents (la police du canv
   const OK = /^[A-Z0-9 ,.'!?:()\-+]+$/;
   const texts = [];
   G.HEROES.forEach((h) => texts.push(h.name, h.power, h.text));
-  texts.push(G.FINALE.title, G.FINALE.text, G.FINALE.sign);
+  texts.push(G.LETTER.title, G.LETTER.text, G.LETTER.sign, G.FINALE.title, G.FINALE.text, G.FINALE.sign, G.GIFT_SIGN, G.TREE_WAIT);
   texts.forEach((t) => { assert.match(t, OK, "caractère non affichable dans : " + t); assert.ok(t.length < 220, "texte trop long : " + t); });
   G.HEROES.forEach((h) => assert.match(h.text, new RegExp(h.name), "le mot de " + h.name + " doit l'appeler par son prénom"));
 });
 
+test("grange : le jeu est une commande du Père Noël, tonton est son lutin", () => {
+  const { G } = load();
+  G.HEROES.forEach((h) => assert.match(G.LETTER.text, new RegExp(h.name), "la lettre s'adresse à " + h.name));
+  assert.match(G.LETTER.text, /TONTON/);
+  assert.match(G.LETTER.sign, /PERE NOEL/);
+  assert.match(G.FINALE.sign, /TONTON, LUTIN/);
+  assert.match(G.GIFT_SIGN, /PERE NOEL/);
+});
+
 test("grange : Laita est leur chienne, pas une héroïne (pas de « 4 héros »)", () => {
   const { G } = load();
-  const all = JSON.stringify(G.HEROES) + JSON.stringify(G.FINALE);
+  const all = JSON.stringify(G.HEROES) + JSON.stringify(G.LETTER) + JSON.stringify(G.FINALE);
   assert.ok(!/\b4 HEROS\b/.test(all));
   assert.match(G.FINALE.text, /3 HEROS/);
   assert.ok(!G.HEROES.some((h) => /LAITA/.test(h.id + h.name)));
