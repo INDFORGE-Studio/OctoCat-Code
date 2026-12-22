@@ -6,7 +6,11 @@
 (function () {
   "use strict";
   var ua = navigator.userAgent || "", root = document.documentElement;
-  window.OctoTV = /[?&]tv=1\b/.test(window.location.search) ||
+  var asked = /[?&]tv=1\b/.test(window.location.search);
+  try { // ?tv=1 vaut pour toute la visite : l'adresse le perd en route (accueil, « Recommencer le jeu à zéro » qui recharge la page)
+    if (asked) window.sessionStorage.setItem("octocat-code:tv", "1"); else asked = window.sessionStorage.getItem("octocat-code:tv") === "1";
+  } catch { /* stockage absent : ?tv=1 ne vaut que jusqu'au prochain rechargement */ }
+  window.OctoTV = asked ||
     /Web0S|webOS|NetCast|SMART-TV|Smart-?TV|SmartHub|HbbTV|BRAVIA|Google ?TV|Android ?TV|AFT[A-Z0-9]{1,6}\b|CrKey|VIDAA|Hisense|Viera|Philips ?TV|TitanOS|Roku/i.test(ua) || (/Tizen/i.test(ua) && !/Mobile/i.test(ua));
   if (window.OctoTV) root.classList.add("octo-tv");
 
@@ -33,7 +37,7 @@
       var b = n.getBoundingClientRect(), dx = (b.left + b.right - a.left - a.right) / 2, dy = (b.top + b.bottom - a.top - a.bottom) / 2, along = dx * d[0] + dy * d[1];
       if (along < 4) return;
       // de travers : la distance qui reste entre les deux boutons, zéro s'ils se font face
-      var side = d[0] ? Math.max(0, b.top - a.bottom, a.top - b.bottom) + Math.abs(dy) * 0.3 : Math.max(0, b.left - a.right, a.left - b.right) + Math.abs(dx) * 0.3, s = along + side * 2.5;
+      var side = d[0] ? Math.max(0, b.top - a.bottom, a.top - b.bottom) + Math.abs(dy) * 0.3 : Math.max(0, b.left - a.right, a.left - b.right) + Math.abs(dx) * 0.3, s = along + side * (d[0] ? 4 : 2.5); // gauche, droite : rester sur la ligne d'abord (du ✕ de ⚙ aux onglets, pas à une touche plus bas)
       if (s < score) { score = s; best = n; }
     });
     return best;

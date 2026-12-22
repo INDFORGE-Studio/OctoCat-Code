@@ -87,6 +87,19 @@ test("grange : le sapin décoré est mémorisé, et une ancienne visite complèt
   assert.equal(load({ [a.G.KEY]: '{"opened":{},"deco":"oui"}' }).G.load().deco, false, "valeur ignorée");
 });
 
+test("grange : recommencer à zéro referme les cadeaux et rend le sapin à décorer", () => {
+  const { G, store } = load({ [load().G.KEY]: '{"opened":{"liam":true,"elias":true,"izia":true},"deco":true}', "octocat-code:settings:v1": "{}" });
+  assert.equal(G.allOpened(G.load()), true);
+  G.reset();
+  assert.equal(G.count(G.load()), 0);
+  assert.equal(G.load().deco, false);
+  assert.ok(store.has("octocat-code:settings:v1"), "les réglages restent");
+  const blocked = vm.createContext({ console, Math, JSON, Object, Array, String, localStorage: { getItem() { throw new Error("bloqué"); }, setItem() { throw new Error("bloqué"); }, removeItem() { throw new Error("bloqué"); } } });
+  blocked.window = blocked;
+  vm.runInContext(fs.readFileSync(path.join(JS, "grange.js"), "utf8"), blocked);
+  assert.doesNotThrow(() => blocked.OctoGrange.reset());
+});
+
 test("grange : sans stockage (navigation privée), la visite reste possible", () => {
   const { G } = load();
   const ctx = vm.createContext({ console, Math, JSON, Object, Array, String, localStorage: { getItem() { throw new Error("bloqué"); }, setItem() { throw new Error("bloqué"); } } });

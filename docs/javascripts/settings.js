@@ -485,11 +485,12 @@
     } else {
       a2.appendChild(button("Oui, tout effacer", "octo-set__btn--danger", function () {
         if (P) P.reset();
+        if (window.OctoGrange) window.OctoGrange.reset();
         confirmReset = false;
         reloadFresh();
       }));
       a2.appendChild(button("Annuler", "", function () { confirmReset = false; render(); }));
-      danger.appendChild(el("span", "octo-set__desc octo-set__desc--warn", "Ça efface tes niveaux terminés et tes succès (pas tes réglages). Le jeu reprend au niveau 1."));
+      danger.appendChild(el("span", "octo-set__desc octo-set__desc--warn", "Ça efface tes niveaux terminés et tes succès, et ça referme les cadeaux de La Grange (pas tes réglages). Le jeu reprend au niveau 1."));
     }
     danger.appendChild(a2); bodyEl.appendChild(danger);
   }
