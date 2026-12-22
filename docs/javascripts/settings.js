@@ -29,7 +29,7 @@
     left: ["ArrowLeft", "KeyA"], right: ["ArrowRight", "KeyD"], up: ["ArrowUp", "KeyW"], down: ["ArrowDown", "KeyS"],
     jump: ["Space"], attack: ["KeyX", "KeyJ", "Mouse0"], throw: ["KeyF", "KeyC", "KeyK"], dog: ["Mouse2", "KeyV"]
   };
-  var DEFAULT_OPTS = { sfx: true, shake: true, hints: true, quiet: false, pad: "auto", relax: false, skipAlways: false, hideCursor: true };
+  var DEFAULT_OPTS = { sfx: true, shake: true, hints: true, quiet: false, pad: "auto", relax: false, skipAlways: false, hideCursor: true, fullscreen: true };
   var PAD_MODES = ["auto", "on", "off"];
   var MAX_BINDS = 4;
   var BLOCKED = /^(Escape|Tab|F\d{1,2}|MetaLeft|MetaRight|OSLeft|OSRight|ContextMenu|PrintScreen)$/;
@@ -377,19 +377,20 @@
     });
     row.appendChild(txt); row.appendChild(seg); bodyEl.appendChild(row);
 
-    var ios = /iPhone|iPod/.test(navigator.userAgent || ""), installed = (window.matchMedia && window.matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches) || navigator.standalone;
-    if (!document.fullscreenEnabled && ios && !installed) { // iPhone : pas de plein écran de page, mais le jeu installé sur l'écran d'accueil le remplace
+    var ua = navigator.userAgent || "", ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), installed = (window.matchMedia && window.matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches) || navigator.standalone;
+    if (ios && !installed) { // iPhone : pas de plein écran de page ; iPad : Safari le coupe en pleine partie (voir engine.js). Le jeu installé sur l'écran d'accueil le remplace
       var irow = el("div", "octo-set__row"), it = el("div", "octo-set__txt");
       it.appendChild(el("strong", "", "Plein écran"));
-      it.appendChild(el("span", "octo-set__desc", "Sur iPhone : touche le bouton Partager de ton navigateur, puis « Sur l'écran d'accueil ». Le jeu s'ouvrira alors en plein écran."));
+      it.appendChild(el("span", "octo-set__desc", "Sur iPhone et iPad : touche le bouton Partager de ton navigateur, puis « Sur l'écran d'accueil ». Le jeu s'ouvrira alors en plein écran."));
       irow.appendChild(it); bodyEl.appendChild(irow);
     }
-    if (document.fullscreenEnabled) {
+    if (document.fullscreenEnabled && !ios) {
       var frow = el("div", "octo-set__row"), ft = el("div", "octo-set__txt");
-      ft.appendChild(el("strong", "", "Plein écran"));
-      var fb = button(document.fullscreenElement ? "Quitter" : "Activer", "", function () {
-        var p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-        if (p && p.then) p.then(function () { render(); }, function () { say("Le plein écran n'est pas disponible ici.", true); });
+      ft.appendChild(el("strong", "", "Plein écran")); ft.appendChild(el("span", "octo-set__desc", "Automatique au premier clic ou toucher. « Quitter » est retenu pour la prochaine fois."));
+      var isFull = !!document.fullscreenElement, fb = button(isFull ? "Quitter" : "Activer", "", function () {
+        Settings.set("fullscreen", !isFull);
+        var p = isFull ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: "hide" });
+        if (p && p.then) p.then(null, function () { say("Le plein écran n'est pas disponible ici.", true); });
       });
       frow.appendChild(ft); frow.appendChild(fb); bodyEl.appendChild(frow);
       bodyEl.appendChild(toggleRow("hideCursor", "Cacher la souris en plein écran", "Clic molette : la montrer ou la cacher quand tu veux."));
@@ -577,4 +578,5 @@
     Settings.toggle();
   });
   window.addEventListener("blur", stopCapture);
+  document.addEventListener("fullscreenchange", function () { if (openState && !capturing) render(); }); // « Activer » / « Quitter »
 })();

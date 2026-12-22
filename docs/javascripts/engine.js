@@ -774,6 +774,43 @@
   try { stayUp = window.sessionStorage.getItem(STAY_KEY) === "1"; } catch { /* stockage indisponible */ }
   function isUpright() { return !stayUp && UPRIGHT.matches; } // l'invite est à l'écran
 
+  /* Plein écran par défaut. Un navigateur ne l'accorde qu'à un geste : c'est donc le premier clic, toucher ou touche qui le lance. S'il a été quitté
+   * (Échap, bouton retour), le geste qui suit le prochain changement de scène le remet ; « Quitter » dans le menu ⚙ est retenu pour les visites suivantes.
+   * Pas sur iPad : Safari y prend les touchers d'un jeu pour de la frappe et coupe la partie avec une alerte (bugs.webkit.org 206853) ; iPhone n'a pas de
+   * plein écran de page. Sur ces deux appareils, c'est le jeu posé sur l'écran d'accueil qui est en plein écran. */
+  var FULL_EVENTS = ["pointerup", "click", "keydown"], fullArmed = false, fullHere = false;
+  function canFull() {
+    var ua = navigator.userAgent || "", apple = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    return !!document.fullscreenEnabled && !apple && !(window.matchMedia && window.matchMedia("(display-mode: fullscreen)").matches); // jeu installé, ou F11 : déjà en plein écran
+  }
+  function wantsFull() { return fullHere && (!window.OctoSettings || window.OctoSettings.get("fullscreen") !== false); }
+  function goFull(e) {
+    if (document.fullscreenElement || !wantsFull()) { armFull(false); return; }
+    if (e.button || (e.target && e.target.closest && e.target.closest(".octo-set"))) return; // clic gauche seulement ; le menu ⚙ a son propre bouton
+    if (e.type === "keydown" && (e.repeat || e.ctrlKey || e.altKey || e.metaKey || /^(Escape|Tab|F\d|Shift|Caps)/.test(e.code))) return;
+    var p = document.documentElement.requestFullscreen({ navigationUI: "hide" });
+    if (p && p.then) p.then(null, function () { /* refusé cette fois : le geste suivant réessaiera */ });
+  }
+  function armFull(on) {
+    if (on === fullArmed) return;
+    fullArmed = on;
+    FULL_EVENTS.forEach(function (ev) { document[on ? "addEventListener" : "removeEventListener"](ev, goFull, true); });
+  }
+  function onFullChange() {
+    var on = !!document.fullscreenElement, kb = navigator.keyboard;
+    if (on) armFull(false);
+    // Échap ouvre le menu ⚙, comme en fenêtre (Chrome, Edge) ; la tenir enfoncée quitte le plein écran. Ailleurs, le navigateur la garde pour lui.
+    if (kb && kb.lock) { if (on) kb.lock(["Escape"]).then(null, function () { /* indisponible : Échap quitte le plein écran */ }); else kb.unlock(); }
+  }
+  /** Le cadre pour lequel le jeu est composé : l'écran entier s'il va passer en plein écran, sinon la fenêtre. */
+  function frame() {
+    var w = window.innerWidth, h = window.innerHeight, s = window.screen;
+    if (!wantsFull() || !s || !s.width || !s.height) return { w: w, h: h };
+    if (!window.matchMedia("(pointer: coarse)").matches) return { w: s.width, h: s.height };
+    var a = Math.max(s.width, s.height), b = Math.min(s.width, s.height); // au doigt, le sens de la fenêtre fait foi
+    return w >= h ? { w: a, h: b } : { w: b, h: a };
+  }
+
   function createRotate(host, onStay) {
     var rotate = el("div", "octo-rotate" + (stayUp ? " is-off" : ""));
     rotate.appendChild(el("p", "octo-rotate__icon", "↻"));
@@ -803,14 +840,14 @@
     stage.appendChild(canvas); host.appendChild(stage);
     // Hauteur logique selon le format de la fenêtre : le monde (600 de large) tient toujours en entier.
     var dpr = window.devicePixelRatio || 1;
-    var aspect = window.innerWidth / window.innerHeight;
+    var view = frame(), aspect = view.w / view.h, forFull = wantsFull();
     var H = Math.round(Math.min(360, Math.max(250, 600 / aspect)));
     var W = Math.max(200, Math.round(H * aspect));
     var k = window.kaplay({
       canvas: canvas, width: W, height: H, global: false,
       background: [13, 17, 23], crisp: true, texFilter: "nearest",
       focus: false, debug: false, touchToMouse: false,
-      pixelDensity: Math.min(window.OctoFX && window.OctoFX.modest() ? 4 : 6, Math.max(1, window.innerHeight * dpr / H)) // net sur grands écrans ; plafonné à 4 sur appareils modestes
+      pixelDensity: Math.min(window.OctoFX && window.OctoFX.modest() ? 4 : 6, Math.max(1, view.h * dpr / H)) // net sur grands écrans ; plafonné à 4 sur appareils modestes
     });
     canvas.style.width = "100%"; canvas.style.height = "100%";
     var rawShake = k.shake; // « secousses de l'écran » : réglable dans le menu ⚙
@@ -941,7 +978,7 @@
 
     /** Trajet au clavier (plateformes / beat'em up) avant l'énigme du niveau. */
     function enterRun(def) {
-      reveal(); leave();
+      reveal(); leave(); armFull(wantsFull() && !document.fullscreenElement);
       cur.name = "run" + def.id; cur.def = null;
       ui.hide();
       var world = window.OctoWorlds && P.world ? P.world() : 0; // un langage = un monde : le trajet (et son titre) change avec lui
@@ -962,7 +999,7 @@
     }
 
     function enter(name, def, isLevel) {
-      reveal(); leave();
+      reveal(); leave(); armFull(wantsFull() && !document.fullscreenElement);
       if (name === "hub") { try { window.localStorage.setItem("octocat-code:boot", String(P.world ? P.world() : 0)); } catch { /* ignoré */ } } // l'image d'attente de la prochaine visite : celle de ce monde
       cur.name = name; cur.def = def; cur.ctrl = null;
       if (music().setWorld) music().setWorld(P.world ? P.world() : 0);
@@ -987,19 +1024,21 @@
     if (forcedStart && scenes[forcedStart]) start = forcedStart;
     k.onLoad(function () { goTo(start); });
 
-    // Le format de la fenêtre a changé : on recompose la vue (rechargement). Jamais en plein écran : recharger la page
-    // le ferait quitter (écran noir puis retour à la fenêtre) ; le canvas garde alors son format et s'entoure de bandes (CSS).
+    // Le format du cadre a changé (voir frame) : on recompose la vue (rechargement). Passer en plein écran ou en sortir n'en est pas un : le jeu est
+    // composé pour l'écran entier, et le canvas garde son format dans la fenêtre, entouré de bandes (CSS). Composé pour la fenêtre (choix du menu ⚙),
+    // il n'est jamais rechargé en plein écran : il le ferait quitter (écran noir puis retour à la fenêtre).
     var timer = null;
     host.style.setProperty("--octo-aspect", (W / H).toFixed(4));
     // Tactile : le clavier virtuel ou les barres du navigateur qui apparaissent changent la hauteur de la fenêtre. Ce n'est pas un vrai
     // changement de format : pas de rechargement pendant la frappe (le code tapé serait perdu) et seuil large (seule une rotation compte).
     var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches), startW = window.innerWidth;
     function relayout() {
-      if (document.fullscreenElement || isUpright()) return; // tenu droit un instant : l'invite cache le jeu, qui attend ; couché à nouveau, il reprend là où il en était
+      if (isUpright() || (document.fullscreenElement && !forFull)) return; // tenu droit un instant : l'invite cache le jeu, qui attend ; couché à nouveau, il reprend là où il en était
       var ae = document.activeElement;
       if (ae && /^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName)) return; // le clavier est ouvert : on recompose à la fermeture (focusout)
       if (coarse && window.innerWidth === startW) return; // seule la hauteur a changé : c'est le clavier ou les barres du navigateur, jamais une rotation
-      if (Math.abs(window.innerWidth / window.innerHeight / aspect - 1) > (coarse ? 0.25 : 0.06)) window.location.reload();
+      var now = frame();
+      if (Math.abs(now.w / now.h / aspect - 1) > (coarse ? 0.25 : 0.06)) window.location.reload();
     }
     window.addEventListener("resize", function () { window.clearTimeout(timer); timer = window.setTimeout(relayout, 400); });
     window.addEventListener("orientationchange", function () { window.clearTimeout(timer); timer = window.setTimeout(relayout, 700); });
@@ -1025,11 +1064,13 @@
       var t = e.target && e.target.tagName;
       if (t !== "TEXTAREA" && t !== "INPUT") e.preventDefault();
     });
+    function framed() { root.classList.toggle("octo-fs-on", !!document.fullscreenElement || wantsFull()); } // le canvas garde son format
+    framed();
     document.addEventListener("fullscreenchange", function () {
-      root.classList.toggle("octo-fs-on", !!document.fullscreenElement);
+      framed();
       var hide = !!document.fullscreenElement && (!window.OctoSettings || window.OctoSettings.get("hideCursor") !== false);
       root.classList.toggle("octo-hide-cursor", hide);
-      if (hide) toast("Souris cachée · clic molette pour la montrer");
+      if (hide && !coarse) toast("Souris cachée · clic molette pour la montrer");
       window.clearTimeout(timer);
       if (!document.fullscreenElement) timer = window.setTimeout(relayout, 900); // retour à la fenêtre : format redevenu normal, sinon on recompose
     });
@@ -1043,6 +1084,11 @@
     host.__octo = true;
     host.classList.add("octo-hero");
     host.innerHTML = "";
+    if (!host.getAttribute("data-start") && canFull()) { // le jeu, pas la page 404
+      fullHere = true;
+      document.addEventListener("fullscreenchange", onFullChange);
+      armFull(wantsFull());
+    }
     var game = null, timer = null, boot = document.querySelector(".octo-boot");
     function start() {
       if (game) return;

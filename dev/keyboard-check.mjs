@@ -22,6 +22,8 @@ await Promise.all([["telephone-couche", 720, 320, 130], ["telephone-debout", 390
   const ok = (n, c, x = "") => { out.push(`${c ? "✓" : "✗"} ${name} : ${n} ${x}`); if (!c) process.exitCode = 1; };
   const page = await (await browser.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true, serviceWorkers: "block" })).newPage(), errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  // l'écran garde sa taille, seule la fenêtre change (setViewportSize est refusé en plein écran)
+  const cdp = await page.context().newCDPSession(page), height = (h) => cdp.send("Emulation.setDeviceMetricsOverride", { width: W, height: h, screenWidth: W, screenHeight: H, deviceScaleFactor: 1, mobile: true, screenOrientation: W > H ? { type: "landscapePrimary", angle: 90 } : { type: "portraitPrimary", angle: 0 } });
   await page.addInitScript(() => { localStorage.setItem("octocat-code:settings:v1", JSON.stringify({ skipAlways: true })); sessionStorage.setItem("octocat-code:droit", "1"); });
   await page.goto(`http://127.0.0.1:${server.address().port}${BASE}?unlock=all#level2`);
   await page.waitForSelector(".octo-skip", { timeout: 30000 }); await page.click(".octo-skip");
@@ -30,13 +32,13 @@ await Promise.all([["telephone-couche", 720, 320, 130], ["telephone-debout", 390
   const focus = () => page.evaluate(() => document.activeElement.tagName);
   ok("le clavier ne s'ouvre pas tout seul", (await focus()) !== "TEXTAREA");
   await page.evaluate(() => { window.__same = 1; });
-  await page.tap("textarea.octo-editor"); await page.setViewportSize({ width: W, height: K }); await page.waitForTimeout(900);
+  await page.tap("textarea.octo-editor"); await height(K); await page.waitForTimeout(900);
   const t = await page.evaluate(() => {
     const e = document.querySelector("textarea.octo-editor"), r = e.getBoundingClientRect();
     return { w: r.width / innerWidth, top: r.top, bottom: r.bottom - innerHeight, free: [[r.x + 20, r.y + 8], [r.right - 20, r.y + 8], [r.x + 20, r.bottom - 8], [r.right - 20, r.bottom - 8]].every(([x, y]) => document.elementFromPoint(x, y) === e), sel: e.value.slice(e.selectionStart, e.selectionEnd) };
   });
   ok("clavier ouvert : éditeur entier et libre, ??? prêt à être remplacé", t.top >= 0 && t.bottom <= 0 && t.free && t.sel === "???", JSON.stringify(t));
-  await page.tap(".octo-panel .octo-btn--primary"); await page.waitForTimeout(300); await page.setViewportSize({ width: W, height: H }); await page.waitForTimeout(1600);
+  await page.tap(".octo-panel .octo-btn--primary"); await page.waitForTimeout(300); await height(H); await page.waitForTimeout(1600);
   ok("⚡ Compiler referme le clavier, sans recharger", (await focus()) !== "TEXTAREA" && await page.evaluate(() => window.__same === 1 && /octo-compile/.test(document.querySelector(".octo-console").textContent)));
   ok("console propre", !errors.length, errors.join(" ; "));
 }));
