@@ -54,6 +54,7 @@ extra_javascript:
   - javascripts/compat.js
   - javascripts/vendor/kaplay-3001.0.19-es2017.js
   - javascripts/progress.js
+  - javascripts/atlas.js
   - javascripts/sprites.js
   - javascripts/scenery.js
   - javascripts/pwa.js
@@ -61,10 +62,6 @@ extra_javascript:
   - javascripts/settings.js
   - javascripts/luciole.js
   - javascripts/fx.js
-  - javascripts/sprites-run.js
-  - javascripts/sprites-worlds.js
-  - javascripts/sprites-space.js
-  - javascripts/sprites-grange.js
   - javascripts/logo.js
   - javascripts/secret-rooms.js
   - javascripts/playsim.js

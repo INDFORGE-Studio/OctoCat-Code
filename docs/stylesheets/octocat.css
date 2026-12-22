@@ -219,6 +219,23 @@ html.octo-fs-on .octo-fs .octo-canvas {
   border: 2px solid var(--octo-border); border-radius: 4px; font-size: 0.82em;
 }
 
+/* Clavier du téléphone ouvert (engine.js, fitKeyboard) : le panneau prend toute la place visible, avec l'essentiel. */
+.octo-panel.is-typing { bottom: auto; z-index: 5; padding: 6px 8px; grid-template-rows: auto minmax(0, 1fr) auto; }
+.octo-panel.is-typing .octo-console, .octo-panel.is-typing .octo-actions > :not(.octo-btn--primary) { display: none; }
+@media (pointer: coarse) { .octo-panel .octo-editor { font-size: 16px; line-height: 1.4; } } /* sous 16 px, un iPhone agrandit toute la page dès qu'on touche l'éditeur */
+.octo-panel.is-tight { grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto; }
+.octo-panel.is-tight .octo-panel__head { display: none; }
+.octo-panel.is-tight .octo-actions { align-self: center; }
+.octo-panel.is-typing ~ .octo-audio { display: none; } /* ♪ ⚙ ? recouvraient le code */
+/* Téléphone couché : la console à côté de l'éditeur (dessous, il ne restait qu'une demi-ligne de code) */
+@media (max-height: 430px) and (orientation: landscape) and (pointer: coarse) {
+  .octo-panel:not(.is-typing) { grid-template: auto minmax(0, 1fr) auto / minmax(0, 3fr) minmax(0, 2fr); }
+  .octo-panel:not(.is-typing) .octo-panel__head, .octo-panel:not(.is-typing) .octo-actions { grid-column: 1 / -1; }
+  .octo-panel:not(.is-typing) .octo-actions { grid-row: 3; }
+  .octo-panel:not(.is-typing) .octo-console { height: auto; }
+  .octo-panel .octo-editor { padding-top: 4px; padding-bottom: 4px; }
+}
+
 .octo-dialog {
   display: none;
   position: absolute; top: 0; right: 0; bottom: 0; left: 0;
@@ -299,9 +316,11 @@ html.octo-fs-on .octo-fs .octo-canvas {
 /* bouton « GRANGE » de l'accueil (cadeau de Noël), en bas à droite ; « RETOUR » dans la grange, en haut à gauche ; liseré or qui respire doucement, sans animation si le joueur l'a coupée dans son système */
 .octo-grange-corner { position: absolute; right: 12px; right: max(12px, env(safe-area-inset-right)); bottom: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 5; }
 .octo-picker.octo-picker--top { bottom: auto; top: 12px; top: max(12px, env(safe-area-inset-top)); }
-.octo-grange-btn { border-color: #e3b341; }
-@media (prefers-reduced-motion: no-preference) { .octo-grange-btn { animation: octo-gift-pulse 2.6s ease-in-out infinite; } }
-@keyframes octo-gift-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(227, 179, 65, 0); } 50% { box-shadow: 0 0 10px 2px rgba(227, 179, 65, 0.55); } }
+.octo-grange-btn { position: relative; border-color: #e3b341; }
+/* la lueur est fixe, seule son opacité change : la puce graphique s'en charge (une ombre animée ferait redessiner la page à chaque image) */
+.octo-grange-btn::before { content: ""; position: absolute; top: -2px; right: -2px; bottom: -2px; left: -2px; border-radius: inherit; box-shadow: 0 0 10px 2px rgba(227, 179, 65, 0.55); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .octo-grange-btn::before { animation: octo-gift-pulse 2.6s ease-in-out infinite; } }
+@keyframes octo-gift-pulse { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 
 /* Tactile et mobiles : pas de défilement élastique, pas de zoom au double toucher, pas de surbrillance au toucher. */
 html:has(.octo-fs), body:has(.octo-fs) { overscroll-behavior: none; }
@@ -325,21 +344,35 @@ html:has(.octo-fs), body:has(.octo-fs) { overscroll-behavior: none; }
 .octo-pad__btn--round { border-radius: 50%; width: 68px; height: 68px; }
 .octo-pad__btn--hot { border-color: rgba(248, 81, 73, 0.8); }
 .octo-pad__btn.is-down { background: rgba(88, 166, 255, 0.55); }
-.octo-pad__btn--up, .octo-pad__btn--down { width: 52px; height: 52px; font-size: 18px; }
+/* croix de déplacement : quatre flèches autour du pouce gauche */
+.octo-pad__cross { position: relative; width: 174px; height: 174px; pointer-events: auto; touch-action: none; }
+.octo-pad__cross .octo-pad__btn { position: absolute; margin: 0; width: 58px; height: 58px; }
+.octo-pad__cross .octo-pad__btn--up { left: 58px; top: 0; }
+.octo-pad__cross .octo-pad__btn--left { left: 0; top: 58px; }
+.octo-pad__cross .octo-pad__btn--right { right: 0; top: 58px; }
+.octo-pad__cross .octo-pad__btn--down { left: 58px; bottom: 0; }
 /* navigateurs d'avant 2021 : pas de « gap » entre les boutons (reconnus à l'absence de « inset », arrivé en même temps) */
 @supports not (inset: 0) { .octo-pad__btn { margin: 6px; } .octo-pad__side { gap: 0; } }
 /* petits téléphones en paysage (360–430 px de haut) : boutons un peu plus petits pour garder la scène visible (restent ≥ 44 px) */
 @media (max-height: 430px) {
   .octo-pad__btn { width: 56px; height: 56px; }
   .octo-pad__btn--round { width: 60px; height: 60px; }
-  .octo-pad__btn--up, .octo-pad__btn--down { width: 46px; height: 46px; }
+  .octo-pad__cross { width: 150px; height: 150px; }
+  .octo-pad__cross .octo-pad__btn { width: 50px; height: 50px; }
+  .octo-pad__cross .octo-pad__btn--up, .octo-pad__cross .octo-pad__btn--down { left: 50px; }
+  .octo-pad__cross .octo-pad__btn--left, .octo-pad__cross .octo-pad__btn--right { top: 50px; }
 }
-/* écran étroit (téléphone tenu debout) : les boutons se rangent par deux de chaque côté ; sur une seule ligne, ceux de droite recouvraient ▶ ▲ ▼ */
+/* très petit écran tenu debout : la croix se serre pour ne pas toucher les boutons de droite (44 px par flèche, le minimum pour un doigt) */
+@media (max-width: 359px) {
+  .octo-pad__cross { width: 132px; height: 132px; }
+  .octo-pad__cross .octo-pad__btn { width: 44px; height: 44px; font-size: 18px; }
+  .octo-pad__cross .octo-pad__btn--up, .octo-pad__cross .octo-pad__btn--down { left: 44px; }
+  .octo-pad__cross .octo-pad__btn--left, .octo-pad__cross .octo-pad__btn--right { top: 44px; }
+}
+/* écran étroit (téléphone tenu debout) : les boutons se rangent par deux de chaque côté ; sur une seule ligne, ceux de droite recouvraient ceux de gauche */
 @media (max-width: 620px) and (orientation: portrait) {
   .octo-pad__side { flex-wrap: wrap; }
-  .octo-pad__side--left { width: 140px; }
   .octo-pad__side--right { width: 148px; justify-content: flex-end; }
-  .octo-pad__btn--up, .octo-pad__btn--down { width: 64px; height: 64px; font-size: 24px; }
 }
 .octo-skip {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6;

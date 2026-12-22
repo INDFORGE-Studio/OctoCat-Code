@@ -250,7 +250,7 @@
   var ksCache = {};
   function pluckBuf(midi) { // corde pincée (Karplus-Strong) calculée une fois par note
     if (ksCache[midi]) return ksCache[midi];
-    var sr = ctx.sampleRate, N = Math.max(2, Math.round(sr / midiToHz(midi))), len = Math.floor(sr * (lite ? 1.2 : 1.7)), buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0), line = new Float32Array(N), i, p, j;
+    var sr = noiseBuf.sampleRate, N = Math.max(2, Math.round(sr / midiToHz(midi))), len = Math.floor(sr * (lite ? 1.2 : 1.7)), buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0), line = new Float32Array(N), i, p, j;
     for (i = 0; i < N; i++) line[i] = Math.random() * 2 - 1;
     for (p = 0; p < 2; p++) for (i = N - 1; i > 0; i--) line[i] = 0.5 * (line[i] + line[i - 1]);
     for (i = 0; i < len; i++) { j = i % N; d[i] = line[j]; line[j] = 0.997 * 0.5 * (line[j] + line[(j + 1) % N]); }
@@ -480,7 +480,7 @@
   /** Musique calme / alerte : un air doux par monde (calmEighth), sans grosse caisse ni charleston ; l'alerte ajoute pouls, « ping » et pizzicato par-dessus. */
   function calmStep(s, t, stepDur, bar, pos) {
     var chord = chordFor(false, tension, bar), bassHz = midiToHz(ROOT + chord[0] - 12);
-    if (pos % 2 === 0) calmEighth(STYLE, Math.floor(s / 16) % 8, pos >> 1, t, stepDur * 2);
+    if (pos % 2 === 0 && !taped) calmEighth(STYLE, Math.floor(s / 16) % 8, pos >> 1, t, stepDur * 2);
 
     // alerte : pouls de cœur, « ping » aigu, pizzicato plus nerveux
     if (tension > 0.25 && (pos === 0 || pos === 3)) kick(t, 0.1 + 0.3 * tension, false);
@@ -490,9 +490,81 @@
 
   function scheduleStep(s, t, stepDur) {
     var bar = Math.floor(s / 16) % 4, pos = s % 16;
-    if (pos === 0) pad(t, stepDur * 16, bar);
-    if (battle) { BUS = battleIn; if (pos % 2 === 0) battleEighth(WORLD, Math.floor(s / 16) % 8, pos >> 1, t, stepDur * 2); }
+    if (pos === 0) { pad(t, stepDur * 16, bar); taped = playTape(s, t, stepDur); }
+    if (battle) { BUS = battleIn; if (pos % 2 === 0 && !taped) battleEighth(WORLD, Math.floor(s / 16) % 8, pos >> 1, t, stepDur * 2); }
     else { BUS = calmIn; calmStep(s, t, stepDur, bar, pos); }
+  }
+
+  /* ---------- appareils modestes : chaque mesure est fabriquée une seule fois, puis rejouée ----------
+   * Fabriquer chaque note en direct prend à un vieux téléphone une bonne part de sa puissance (le jeu gagnait des images par seconde musique coupée).
+   * Une mesure = un enregistrement en mémoire, préparé en arrière-plan par le navigateur (OfflineAudioContext) avec les mêmes instruments.
+   * Pas encore prête, ou navigateur trop ancien : la mesure est jouée en direct, comme sur les autres appareils. */
+  var Offline = lite ? window.OfflineAudioContext || window.webkitOfflineAudioContext : null;
+  var tapes = {}, orders = [], recording = false, taped = false, playing = [], later = null;
+  var TAKES = 2; // deux versions de chaque mesure calme : ses ornements sont tirés au hasard
+  function tapeKey(fighting, b, take) { return WORLD + (fighting ? "f" : "c") + b + "-" + take; }
+  /** Durée d'un pas : sur ces appareils le tempo est fixe (calme ou combat), pour que les enregistrements restent justes. */
+  function stepFor() { return 60 / (Offline ? bpmFor(0, battle ? 1 : 0) : bpmFor(tension, fight)) / 4; }
+
+  /** Commande les mesures du monde en cours : l'air joué maintenant d'abord, puis l'autre. */
+  function orderTapes() {
+    if (!Offline) return;
+    orders = [];
+    [battle, !battle].forEach(function (fighting) {
+      for (var take = 0; take < (fighting ? 1 : TAKES); take++) for (var b = 0; b < 8; b++) if (!tapes[tapeKey(fighting, b, take)]) orders.push({ key: tapeKey(fighting, b, take), world: WORLD, style: STYLE, fighting: fighting, take: take, b: b, step: 60 / bpmFor(0, fighting ? 1 : 0) / 4 });
+    });
+    record();
+  }
+  function record() {
+    window.clearTimeout(later);
+    if (recording || !running || !orders.length) return;
+    var job = orders.shift(), e = job.step * 2, i = 0, rate = ctx.sampleRate / 2, tape, bus; // moitié moins de points par seconde : deux fois moins de calcul, inaudible sur ces airs doux
+    try {
+      try { tape = new Offline(1, Math.ceil(rate * (e * 8 + 2.4)), rate); } // 2,4 s de plus : les dernières notes s'éteignent
+      catch { rate *= 2; tape = new Offline(1, Math.ceil(rate * (e * 8 + 2.4)), rate); } // vieux Safari : seulement la cadence de l'appareil
+      bus = tape.createGain(); bus.connect(tape.destination);
+    } catch { Offline = null; return; }
+    recording = true;
+    tape.oncomplete = function (ev) {
+      recording = false;
+      if (job.world === WORLD) tapes[job.key] = ev.renderedBuffer;
+      later = window.setTimeout(record, job.fighting === battle && !job.take ? 250 : 3000); // l'air du moment d'abord ; le reste goutte à goutte, sinon le jeu ralentit pendant 20 secondes
+    };
+    (function slice() { // un huitième à la fois : le jeu ne saute pas une image
+      var liveCtx = ctx, liveBus = BUS;
+      ctx = tape; BUS = bus;
+      try { if (job.fighting) battleEighth(job.world, job.b, i, i * e, e); else calmEighth(job.style, job.b, i, i * e, e); }
+      finally { ctx = liveCtx; BUS = liveBus; }
+      if (++i < 8) { window.setTimeout(slice, 30); return; }
+      var done = tape.startRendering();
+      if (done && done.catch) done.catch(function () { recording = false; Offline = null; });
+    })();
+  }
+  /** Joue la mesure enregistrée ; faux si elle n'est pas prête. */
+  function playTape(s, t, stepDur) {
+    if (!Offline) return false;
+    var b = Math.floor(s / 16) % 8, take = battle ? 0 : Math.floor(s / 128) % TAKES, buf = tapes[tapeKey(battle, b, take)] || tapes[tapeKey(battle, b, 0)];
+    for (var o = 1; !buf && o < 8; o++) buf = tapes[tapeKey(battle, (b + 8 - o) % 8, 0)]; // pas encore prête : une autre mesure du même air, plutôt que tout calculer en direct
+    if (!buf) return false;
+    var src = ctx.createBufferSource(), late = Math.max(0, ctx.currentTime - t);
+    if (late > stepDur * 16) return true;
+    src.buffer = buf; src.connect(battle ? battleIn : calmIn); src.start(t + late, late);
+    src.onended = function () { playing = playing.filter(function (p) { return p !== src; }); };
+    playing.push(src);
+    return true;
+  }
+  /** Calme <-> combat : l'air suivant commence tout de suite, le précédent s'efface avec le fondu. */
+  function cutTapes(t) {
+    if (!Offline) return;
+    playing.forEach(function (p) { p.stop(t + 1.5); });
+    step = Math.ceil(step / 16) * 16; nextTime = t + 0.05;
+    orderTapes();
+  }
+
+  /** Fondu vers `v`, seulement s'il a changé (sinon des dizaines de consignes inutiles par seconde). */
+  function fade(node, v, now, slow) {
+    if (node.__to !== undefined && Math.abs(node.__to - v) < 0.002) return;
+    node.__to = v; node.gain.setTargetAtTime(v, now, slow);
   }
 
   function tick() {
@@ -502,10 +574,10 @@
     tension += (clamp(base + spike, 0, 1) - tension) * 0.04 * k;
     fight += ((battle ? 1 : 0) - fight) * 0.03 * k;
     var now = ctx.currentTime;
-    padCalm.gain.setTargetAtTime(1 - fight, now, 0.3);
-    padFight.gain.setTargetAtTime(fight, now, 0.3);
-    padAlert.gain.setTargetAtTime(clamp(tension * 1.2 - 0.1, 0, 1) * (1 - fight), now, 0.5);
-    var stepDur = 60 / bpmFor(tension, fight) / 4;
+    fade(padCalm, 1 - fight, now, 0.3);
+    fade(padFight, fight, now, 0.3);
+    fade(padAlert, clamp(tension * 1.2 - 0.1, 0, 1) * (1 - fight), now, 0.5);
+    var stepDur = stepFor();
     while (nextTime < now + LOOKAHEAD) {
       scheduleStep(step, nextTime, stepDur);
       nextTime += stepDur; step += 1;
@@ -522,12 +594,14 @@
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setTargetAtTime(1, ctx.currentTime, 0.8); // fondu d'entrée
     timer = window.setInterval(tick, EVERY);
+    orderTapes();
   }
 
   function halt() {
     if (!running) return;
     running = false;
     window.clearInterval(timer);
+    playing.forEach(function (p) { p.stop(ctx.currentTime + 1); });
     if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 0.15); // la musique seule : les effets restent audibles
   }
 
@@ -552,6 +626,8 @@
       WORLD = w;
       var pr = PROFILES[w];
       ROOT = pr ? pr.root : 50; BASE_BPM = pr ? pr.bpm : 100; FIGHT_ADD = pr ? pr.fightAdd : 40; TIMBRE = pr ? pr.timbre : "bell"; STYLE = pr ? pr.style : "uke";
+      tapes = {}; // un seul monde en mémoire
+      if (running) orderTapes();
     },
     world: function () { return WORLD; },
     /** Tension 0..1 : 0 = calme joyeux ; plus haut = alerte (changement léger). Le combat passe par setBattle. */
@@ -565,7 +641,9 @@
       var t = ctx.currentTime;
       if (on) { // choc d'entrée : cymbale + grosse caisse
         BUS = battleIn; drum(t, 0.34, 90, 40, 0.6); brush(t, 1, 0.04, 5000, 0.3); BUS = calmIn;
+        cutTapes(t);
       } else {
+        cutTapes(t);
         tone("triangle", midiToHz(ROOT + 24), t, 1, 0.08, arpBus, 0.01);
       }
     },
@@ -580,9 +658,11 @@
     },
     /** Victoire : arpège majeur ascendant, retour au calme joyeux. */
     victory: function () {
+      var fought = battle;
       base = 0; spike = 0; battle = false;
       if (!running || !ctx) return;
       var t = ctx.currentTime + 0.05;
+      if (fought) cutTapes(t);
       [74, 78, 81, 86, 90].forEach(function (n, i) { bell(n, t + i * 0.09, 0.9, 0.12, arpBus); });
     },
     toggle: function () {
@@ -602,7 +682,7 @@
     },
     getVolume: function () { return volume; },
     state: function () {
-      return { running: running, muted: muted, tension: tension, fight: fight, battle: battle, bpm: bpmFor(tension, fight), ctx: ctx ? ctx.state : "none" };
+      return { running: running, muted: muted, tension: tension, fight: fight, battle: battle, bpm: bpmFor(tension, fight), ctx: ctx ? ctx.state : "none", tapes: Object.keys(tapes).length, taped: taped };
     },
     /** Niveau sonore instantané (RMS 0..1), pour les tests et un éventuel visualiseur. */
     level: function () {

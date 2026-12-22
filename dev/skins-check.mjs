@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { sources } from "./atlas-sources.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = path.join(ROOT, "site"), OUT = path.join(ROOT, "dev", "shots"), BASE = "/OctoCat-Code/", PORT = 4178;
@@ -27,7 +28,7 @@ const ok = (n, c, x) => { out.push(`${c ? "✓" : "✗"} ${n}${x ? " — " + x :
 
 // Les costumes : `node dev/skins-check.mjs` — dessine les 5 apparences d'OctoCat (repos, course, victoire, K.O.) et de Laita sur une planche : dev/shots/skins.png
 await page.goto(`http://127.0.0.1:${PORT}${BASE}`, { waitUntil: "load" });
-await page.waitForFunction(() => window.OctoSprites && window.OctoSprites.builders && window.OctoSprites.laitaBuf, null, { timeout: 15000 });
+for (const f of sources) await page.addScriptTag({ content: fs.readFileSync(path.join(ROOT, f), "utf8") }); // les dessinateurs ne sont plus dans le jeu publié : il n'utilise que l'image unique (dev/atlas.mjs)
 await page.evaluate(() => {
   const S = window.OctoSprites, SC = 5, cv = document.createElement("canvas");
   cv.id = "skins"; cv.width = 24 * SC * 6 + 40; cv.height = (24 * SC + 16 * SC + 16) * 5 + 20;

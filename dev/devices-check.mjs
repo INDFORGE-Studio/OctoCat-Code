@@ -60,6 +60,13 @@ for (const name of names) {
 
   // 1. accueil : pas d'erreur, pas de défilement horizontal, le canvas tient dans la fenêtre
   await page.goto(URL_BASE, { waitUntil: "load" });
+  await page.waitForSelector(".octo-rotate", { state: "attached", timeout: 20000 });
+  const rot = await page.evaluate(() => getComputedStyle(document.querySelector(".octo-rotate")).display !== "none");
+  ok(name, portrait ? "invite « tourne ton appareil » affichée" : "pas d'invite de rotation", rot === !!portrait);
+  if (portrait) {
+    await page.click(".octo-rotate__stay");
+    ok(name, "« Jouer quand même » ferme l'invite", await page.evaluate(() => getComputedStyle(document.querySelector(".octo-rotate")).display === "none"));
+  }
   await page.waitForSelector("canvas.octo-canvas", { timeout: 20000 });
   await page.waitForTimeout(1800);
   const geo = await page.evaluate(() => {
@@ -68,13 +75,8 @@ for (const name of names) {
   });
   ok(name, "aucun défilement horizontal", geo.sw <= geo.iw + 1, `${geo.sw} / ${geo.iw}`);
   ok(name, "le canvas tient dans la fenêtre", geo.cl >= -1 && geo.ct >= -1 && geo.cl + geo.cw <= geo.iw + 1 && geo.ct + geo.ch <= geo.ih + 1, `${geo.cw}x${geo.ch} dans ${geo.iw}x${geo.ih}`);
-  const rot = await page.evaluate(() => { const r = document.querySelector(".octo-rotate"); return !!r && getComputedStyle(r).display !== "none"; });
-  ok(name, portrait ? "invite « tourne ton appareil » affichée" : "pas d'invite de rotation", rot === !!portrait);
   await page.screenshot({ path: path.join(OUT, `devices-${name}-hub.png`) });
   if (portrait) {
-    await page.click(".octo-rotate__stay");
-    const gone = await page.evaluate(() => getComputedStyle(document.querySelector(".octo-rotate")).display === "none");
-    ok(name, "« Jouer quand même » ferme l'invite", gone);
     await ctx.close();
     ok(name, "console propre", errors.length === 0, errors.slice(0, 2).join(" | "));
     continue;

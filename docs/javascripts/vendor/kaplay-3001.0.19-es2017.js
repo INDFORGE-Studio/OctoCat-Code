@@ -621,7 +621,11 @@ void main() {
 precision mediump float;
 
 varying vec2 v_pos;
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+varying highp vec2 v_uv;
+#else
 varying vec2 v_uv;
+#endif
 varying vec4 v_color;
 
 uniform sampler2D u_tex;
@@ -652,12 +656,16 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         constructor() {
             super(...arguments);
             this.lastID = 0;
+            this.arr = null;
         }
-        push(e) { let n = this.lastID; return this.set(n, e), this.lastID++, n; }
-        pushd(e) { let n = this.push(e); return () => this.delete(n); }
+        push(e) { let n = this.lastID; return this.arr = null, this.set(n, e), this.lastID++, n; }
+        pushd(e) { let n = this.push(e); return () => (this.arr = null, this.delete(n)); }
+        clear() { this.arr = null, super.clear(); }
     }, ke = class t {
         constructor(e) {
             this.paused = !1;
+            this.f = null;
+            this.n = null;
             this.cancel = e;
         }
         static join(e) { let n = new t(() => e.forEach(r => r.cancel())); return Object.defineProperty(n, "paused", { get: () => e[0].paused, set: r => e.forEach(o => o.paused = r) }), n.paused = !1, n; }
@@ -668,7 +676,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             this.handlers = new rn;
         }
         add(e) { function n(...s) { if (!o.paused)
-            return e(...s); } let r = this.handlers.pushd(n), o = new ke(r); return this.cancellers.set(n, r), o; }
+            return e(...s); } let r = this.handlers.pushd(n), o = new ke(r); return o.f = e, o.n = n, n.o = o, this.cancellers.set(n, r), o; }
         addOnce(e) { let n = this.add((...r) => { n.cancel(), e(...r); }); return n; }
         next() { return new Promise(e => this.addOnce(e)); }
         trigger(...e) { this.handlers.forEach(n => { let r = n(...e), o; r === Dn && (o = this.cancellers.get(n)) && o(); }); }
@@ -679,7 +687,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             this.handlers = {};
             this.registers = {};
         }
-        on(e, n) { return this.handlers[e] || (this.handlers[e] = new re), this.handlers[e].add(n); }
+        on(e, n) { return e === "fixedUpdate" && (Z_F = !0), this.handlers[e] || (this.handlers[e] = new re), this.handlers[e].add(n); }
         onOnce(e, n) { let r = this.on(e, (...o) => { r.cancel(), n(...o); }); return r; }
         next(e) { return new Promise(n => { this.onOnce(e, (...r) => n(r[0])); }); }
         trigger(e, ...n) { this.handlers[e] && this.handlers[e].trigger(...n); }
@@ -982,14 +990,16 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         i.push(t.add(e * c.x, n * c.y)), c = v(c.x * p.x - c.y * p.y, c.x * p.y + c.y * p.x); return i; }
     function Ks(...t) { var _d; let e = I(...t), n = (_d = t[3]) !== null && _d !== void 0 ? _d : 1; a.gfx.bgColor = e, a.gfx.bgAlpha = n, a.gfx.ggl.gl.clearColor(e.r / 255, e.g / 255, e.b / 255, n); }
     function ks() { var _d, _f, _g; return (_g = (_f = (_d = a.gfx.bgColor) === null || _d === void 0 ? void 0 : _d.clone) === null || _f === void 0 ? void 0 : _f.call(_d)) !== null && _g !== void 0 ? _g : null; }
-    function X(...t) { if (t[0] === void 0)
-        return; let e = v(...t); e.x === 0 && e.y === 0 || a.gfx.transform.translate(e); }
-    function ge() { a.gfx.transformStack.push(a.gfx.transform.clone()); }
+    function X(t, e) { if (t === void 0)
+        return; t instanceof E || (t = e === void 0 ? v(t) : v(t, e)); if (t.x === 0 && t.y === 0)
+        return; a.gfx.transform.translate(t); }
+    function ge() { let t = a.gfx.transform, e = Z_P.pop() || new fe, n = t.m, r = e.m; r[0] = n[0], r[1] = n[1], r[4] = n[4], r[5] = n[5], r[12] = n[12], r[13] = n[13], a.gfx.transformStack.push(t), a.gfx.transform = e; }
     function _s(t) { a.gfx.transform = t.clone(); }
-    function rt(...t) { if (t[0] === void 0)
-        return; let e = v(...t); e.x === 1 && e.y === 1 || a.gfx.transform.scale(e); }
+    function rt(t, e) { if (t === void 0)
+        return; t instanceof E || (t = e === void 0 ? v(t) : v(t, e)); if (t.x === 1 && t.y === 1)
+        return; a.gfx.transform.scale(t); }
     function Ye(t) { t && a.gfx.transform.rotate(t); }
-    function me() { a.gfx.transformStack.length > 0 && (a.gfx.transform = a.gfx.transformStack.pop()); }
+    function me() { let t = a.gfx.transformStack; t.length > 0 && (Z_P.push(a.gfx.transform), a.gfx.transform = t.pop()); }
     function Ce() { a.gfx.renderer.flush(); }
     function ie() { return a.gfx.width; }
     function ue() { return a.gfx.height; }
@@ -1062,7 +1072,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     function Un() { return [a.assets.sprites, a.assets.sounds, a.assets.shaders, a.assets.fonts, a.assets.bitmapFonts, a.assets.custom].reduce((e, n) => e.concat(n.getFailedAssets()), []); }
     function zs(t) { var _d; return (_d = a.assets.custom.get(t)) !== null && _d !== void 0 ? _d : null; }
     function cn(t) { return a.assets.custom.add(null, t); }
-    var Ws = (t, e) => ({ urlPrefix: "", sprites: new ft, fonts: new ft, bitmapFonts: new ft, sounds: new ft, shaders: new ft, custom: new ft, music: {}, packer: new Nn(t, 2048, 2048, e), loaded: !1 });
+    var Ws = (t, e) => ({ urlPrefix: "", sprites: new ft, fonts: new ft, bitmapFonts: new ft, sounds: new ft, shaders: new ft, custom: new ft, music: {}, packer: new Nn(t, 256, 256, e), loaded: !1 });
     var Ys = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAD0AAAA1CAYAAADyMeOEAAAAAXNSR0IArs4c6QAAAoVJREFUaIHdm7txwkAQhheGAqACiCHzOKQDQrqgILpwSAeEDBnEUAF0gCMxZ7G72qce/mec2Lpf9+3unaS78wgSNZ8uX5729+d1FNWXUuGmXlBOUUEIMckEpeQJgBu6C+BSFngztBR2vd+ovY+7g+p6LbgaWgJrAeUkDYIUXgXdBBwNi6kpABJwMTQH3AZsXRR8GHTfgEth8E3gjdAUcNewpbTgY85sCMCUuOokozE0YM0YRzM9NGAAXd8+omAF5h4lnmBRvpSnZHyLoLEbaN+aKB9KWv/KWw0tAbbANnlG+UvB2dm77NxxdwgBpjrF/d7rW9cbmpvio2A5z8iAYpVU8pGZlo6/2+MSco2lHfd3rv9jAP038e1xef9o2mjvYb2OqpqKE81028/jeietlSEVO5FRWsxWsJit1G3aFpW8iWe5RwpiCZAk25QvV6nz6fIlynRGuTd5WqpJ4guAlDfVKBK87hXljflgv1ON6fV+4+5gVlA17SfeG0heKqQd4l4jI/wrmaA9N9R4ar+wpHJDZyrrfcH0nB66PqAzPi76pn+faSyJk/vzOorYhGurQrzj/P68jtBMawHaHBIR9xoD5O34dy0qQOSYHvqExq2TpT2nf76+w7y251OYF0CRaU+J920TwLUa6inx6OxE6g80lu2ux7Y2eJLF/rCXE6zEPdnenk9o+4ih9AEdnW2q81HXl5LuU6OTl2fXUhqganbXAGq3g6jJOWV/OnoesO6YqqEB/GdNsjf7uHtwj2DzmRNpp7iOZfm6D9oAxB6Yi1gC4oIYeo4MIPdopEQRB+cAko5J1tW386HpB2Kz1eop4Epdwls/kgZ1sh8gZsEjdcWkr//D8Qu3Z3l5Nl1NtAAAAABJRU5ErkJggg==";
     var Fe = class t {
         constructor(e, n, r = {}, o = null) {
@@ -1120,7 +1130,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             return (_f = e.data) !== null && _f !== void 0 ? _f : e;
         if (n)
             return (_g = n.data) !== null && _g !== void 0 ? _g : n;
-        if (document.fonts.check(`${64}px ${t}`))
+        if (Z_O[t] || (Z_O[t] = document.fonts.check(`${64}px ${t}`)))
             return t;
         if (Be() < 1)
             return null;
@@ -1218,11 +1228,237 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         let s = e[o], i = n.frames[0], m = 2048 * i.w, u = 2048 * i.h, c = s.frames ? s.frames.map(b => new q(i.x + (s.x + b.x) / m * i.w, i.y + (s.y + b.y) / u * i.h, b.w / m * i.w, b.h / u * i.h)) : Hr(s.sliceX || 1, s.sliceY || 1, i.x + s.x / m * i.w, i.y + s.y / u * i.h, s.width / m * i.w, s.height / u * i.h), p = new Fe(n.tex, c, s.anims);
         a.assets.sprites.addLoaded(o, p), r[o] = p;
     } return r; })); }
-    function Le(t, e, n = !1, r, o, s = {}) { let i = r !== null && r !== void 0 ? r : a.gfx.defTex, m = o !== null && o !== void 0 ? o : a.gfx.defShader, u = ni(m); if (!u || u instanceof ce)
-        return; let c = a.gfx.fixed || n ? a.gfx.transform : a.game.cam.transform.mult(a.gfx.transform), p = []; for (let b of t) {
-        let l = Is(c.multVec2(b.pos));
-        p.push(l.x, l.y, b.uv.x, b.uv.y, b.color.r / 255, b.color.g / 255, b.color.b / 255, b.opacity);
-    } a.gfx.renderer.push(a.gfx.ggl.gl.TRIANGLES, p, e, u, i, s); }
+    function Le(t, e, n = !1, r, o, s = Z_U) {
+        let i = r || a.gfx.defTex, m = o ? ni(o) : a.gfx.defShader;
+        if (!m || m instanceof ce)
+            return;
+        let u = a.gfx.renderer, c = ie(), p = ue();
+        Z_c(a.gfx.fixed || n);
+        u.room(a.gfx.ggl.gl.TRIANGLES, t.length * 8, e.length, m, i, s);
+        let b = u.vdata, l = u.vn, h = l / 8, d = u.white, C = u.idata, g = u.in;
+        for (let y = 0; y < t.length; y++) {
+            let O = t[y], A = O.pos, R = O.color;
+            b[l++] = (A.x * Z_M[0] + A.y * Z_M[2] + Z_M[4]) / c * 2 - 1, b[l++] = -(A.x * Z_M[1] + A.y * Z_M[3] + Z_M[5]) / p * 2 + 1;
+            d ? (b[l++] = d[0], b[l++] = d[1]) : (b[l++] = O.uv.x, b[l++] = O.uv.y);
+            b[l++] = R.r / 255, b[l++] = R.g / 255, b[l++] = R.b / 255, b[l++] = O.opacity;
+        }
+        for (let y = 0; y < e.length; y++)
+            C[g++] = e[y] + h;
+        u.vn = l, u.in = g;
+    }
+    var Z_U = {}, Z_P = [], Z_M = new Float64Array(6);
+    /* caméra × position courante -> Z_M */
+    function Z_c(t) {
+        let e = a.gfx.transform.m;
+        if (t)
+            Z_M[0] = e[0], Z_M[1] = e[1], Z_M[2] = e[4], Z_M[3] = e[5], Z_M[4] = e[12], Z_M[5] = e[13];
+        else {
+            let n = a.game.cam.transform.m;
+            Z_M[0] = n[0] * e[0] + n[4] * e[1], Z_M[1] = n[1] * e[0] + n[5] * e[1], Z_M[2] = n[0] * e[4] + n[4] * e[5], Z_M[3] = n[1] * e[4] + n[5] * e[5], Z_M[4] = n[0] * e[12] + n[4] * e[13] + n[12], Z_M[5] = n[1] * e[12] + n[5] * e[13] + n[13];
+        }
+    }
+    /* Rien n'est envoyé pour un objet tout à fait transparent (opacité 0) : la puce graphique repeignait l'écran entier trois fois par image pour des voiles invisibles.
+       un rectangle : image t, part (e,n,r,o) de l'image, taille s × i, puis place, angle, échelle, décalage d'ancre, miroirs, couleur, opacité */
+    function Z_q(t, e, n, r, o, s, i, m, u, c, p, b, l, h, d, C, g, y, O) {
+        if (s <= 0 || i <= 0 || C === 0)
+            return;
+        let A = y ? ni(y) : a.gfx.defShader;
+        if (!A || A instanceof ce)
+            return;
+        let R = a.gfx.transform.m, V = R[0], x = R[1], w = R[4], S = R[5], G = R[12], M = R[13];
+        if (m !== void 0) {
+            m instanceof E || (m = v(m));
+            G += V * m.x + w * m.y, M += x * m.x + S * m.y;
+        }
+        if (u) {
+            let D = ae(-u), L = Math.cos(D), U = Math.sin(D), H = V, Y = x, _ = w, K = S;
+            V = H * L + Y * U, x = -H * U + Y * L, w = _ * L + K * U, S = -_ * U + K * L;
+        }
+        if (c !== void 0) {
+            c instanceof E || (c = v(c));
+            V *= c.x, w *= c.y, x *= c.x, S *= c.y;
+        }
+        if (p !== 0 || b !== 0)
+            G += V * p + w * b, M += x * p + S * b;
+        if (!a.gfx.fixed && !g) {
+            let D = a.game.cam.transform.m, L = V, U = w, H = G;
+            V = D[0] * L + D[4] * x, x = D[1] * L + D[5] * x, w = D[0] * U + D[4] * S, S = D[1] * U + D[5] * S, G = D[0] * H + D[4] * M + D[12], M = D[1] * H + D[5] * M + D[13];
+        }
+        let k = ie(), $ = ue(), Z = s / 2, Q = i / 2, x0 = (-Z * V + Q * w + G) / k * 2 - 1, y0 = -(-Z * x + Q * S + M) / $ * 2 + 1, x1 = (-Z * V + -Q * w + G) / k * 2 - 1, y1 = -(-Z * x + -Q * S + M) / $ * 2 + 1, x2 = (Z * V + -Q * w + G) / k * 2 - 1, y2 = -(Z * x + -Q * S + M) / $ * 2 + 1, x3 = (Z * V + Q * w + G) / k * 2 - 1, y3 = -(Z * x + Q * S + M) / $ * 2 + 1;
+        if (x0 <= -1 && x1 <= -1 && x2 <= -1 && x3 <= -1 || x0 >= 1 && x1 >= 1 && x2 >= 1 && x3 >= 1 || y0 <= -1 && y1 <= -1 && y2 <= -1 && y3 <= -1 || y0 >= 1 && y1 >= 1 && y2 >= 1 && y3 >= 1)
+            return;
+        let T = t || a.gfx.defTex, N = a.gfx.renderer;
+        N.room(a.gfx.ggl.gl.TRIANGLES, 32, 6, A, T, O || Z_U);
+        let F = N.vdata, B = N.vn, W0 = N.idata, I0 = N.in, m0 = B / 8, u0, u1, v0, v1;
+        if (N.white)
+            u0 = u1 = N.white[0], v0 = v1 = N.white[1];
+        else {
+            let D = t ? .1 / t.width : 0, L = t ? .1 / t.height : 0;
+            u0 = e + D, v0 = n + L, u1 = u0 + (r - D * 2), v1 = v0 + (o - L * 2);
+            if (l) {
+                let U = u0;
+                u0 = u1, u1 = U;
+            }
+            if (h) {
+                let U = v0;
+                v0 = v1, v1 = U;
+            }
+        }
+        let c0 = d ? d.r / 255 : 1, c1 = d ? d.g / 255 : 1, c2 = d ? d.b / 255 : 1, c3 = C === void 0 || C === null ? 1 : C;
+        F[B] = x0, F[B + 1] = y0, F[B + 2] = u0, F[B + 3] = v1, F[B + 4] = c0, F[B + 5] = c1, F[B + 6] = c2, F[B + 7] = c3,
+            F[B + 8] = x1, F[B + 9] = y1, F[B + 10] = u0, F[B + 11] = v0, F[B + 12] = c0, F[B + 13] = c1, F[B + 14] = c2, F[B + 15] = c3,
+            F[B + 16] = x2, F[B + 17] = y2, F[B + 18] = u1, F[B + 19] = v0, F[B + 20] = c0, F[B + 21] = c1, F[B + 22] = c2, F[B + 23] = c3,
+            F[B + 24] = x3, F[B + 25] = y3, F[B + 26] = u1, F[B + 27] = v1, F[B + 28] = c0, F[B + 29] = c1, F[B + 30] = c2, F[B + 31] = c3,
+            W0[I0] = m0, W0[I0 + 1] = m0 + 1, W0[I0 + 2] = m0 + 3, W0[I0 + 3] = m0 + 1, W0[I0 + 4] = m0 + 2, W0[I0 + 5] = m0 + 3, N.vn = B + 32, N.in = I0 + 6;
+    }
+    /* rectangle uni sans arrondi ni contour (la moitié des dessins du jeu) */
+    function Z_r2(t, e, n, r, o, s, i, m, V) {
+        if (e <= 0 || n <= 0 || s === 0)
+            return;
+        let u = i ? ni(i) : a.gfx.defShader;
+        if (!u || u instanceof ce)
+            return;
+        let c = _e(r || mt), p = (c.x + 1) * (e * -.5), b = (c.y + 1) * (n * -.5), l = a.gfx.transform.m, h = l[12], d = l[13];
+        if (V !== void 0) {
+            V instanceof E || (V = v(V));
+            l[12] += l[0] * V.x + l[4] * V.y, l[13] += l[1] * V.x + l[5] * V.y;
+        }
+        (p !== 0 || b !== 0) && (l[12] += l[0] * p + l[4] * b, l[13] += l[1] * p + l[5] * b), Z_c(a.gfx.fixed || t), l[12] = h, l[13] = d;
+        let C = ie(), g = ue(), x0 = Z_M[4] / C * 2 - 1, y0 = -Z_M[5] / g * 2 + 1, x1 = (e * Z_M[0] + Z_M[4]) / C * 2 - 1, y1 = -(e * Z_M[1] + Z_M[5]) / g * 2 + 1, x2 = (e * Z_M[0] + n * Z_M[2] + Z_M[4]) / C * 2 - 1, y2 = -(e * Z_M[1] + n * Z_M[3] + Z_M[5]) / g * 2 + 1, x3 = (n * Z_M[2] + Z_M[4]) / C * 2 - 1, y3 = -(n * Z_M[3] + Z_M[5]) / g * 2 + 1;
+        if (x0 <= -1 && x1 <= -1 && x2 <= -1 && x3 <= -1 || x0 >= 1 && x1 >= 1 && x2 >= 1 && x3 >= 1 || y0 <= -1 && y1 <= -1 && y2 <= -1 && y3 <= -1 || y0 >= 1 && y1 >= 1 && y2 >= 1 && y3 >= 1)
+            return;
+        let N = a.gfx.renderer;
+        N.room(a.gfx.ggl.gl.TRIANGLES, 32, 6, u, a.gfx.defTex, m || Z_U);
+        let F = N.vdata, B = N.vn, W0 = N.idata, I0 = N.in, m0 = B / 8, u0 = N.white ? N.white[0] : 0, v0 = N.white ? N.white[1] : 0, c0 = o ? o.r / 255 : 1, c1 = o ? o.g / 255 : 1, c2 = o ? o.b / 255 : 1, c3 = s === void 0 || s === null ? 1 : s;
+        F[B] = x0, F[B + 1] = y0, F[B + 2] = u0, F[B + 3] = v0, F[B + 4] = c0, F[B + 5] = c1, F[B + 6] = c2, F[B + 7] = c3,
+            F[B + 8] = x1, F[B + 9] = y1, F[B + 10] = u0, F[B + 11] = v0, F[B + 12] = c0, F[B + 13] = c1, F[B + 14] = c2, F[B + 15] = c3,
+            F[B + 16] = x2, F[B + 17] = y2, F[B + 18] = u0, F[B + 19] = v0, F[B + 20] = c0, F[B + 21] = c1, F[B + 22] = c2, F[B + 23] = c3,
+            F[B + 24] = x3, F[B + 25] = y3, F[B + 26] = u0, F[B + 27] = v0, F[B + 28] = c0, F[B + 29] = c1, F[B + 30] = c2, F[B + 31] = c3,
+            W0[I0] = m0, W0[I0 + 1] = m0 + 1, W0[I0 + 2] = m0 + 2, W0[I0 + 3] = m0, W0[I0 + 4] = m0 + 2, W0[I0 + 5] = m0 + 3, N.vn = B + 32, N.in = I0 + 6;
+    }
+    /* une image entière ou découpée, à la taille demandée */
+    function Z_t2(t, e, n, r, o, s, i, m, u, c, p, b, l, h, d, C, g, y) {
+        let O = t.width * r, A = t.height * o, R = 1, V = 1;
+        s && i ? (R = s / O, V = i / A) : s ? (R = s / O, V = R) : i && (V = i / A, R = V);
+        if (p) {
+            p instanceof E || (p = v(p));
+            R *= p.x, V *= p.y;
+        }
+        let x = _e(b || mt);
+        Z_S.x = R, Z_S.y = V;
+        Z_q(t, e, n, r, o, O, A, u, c, Z_S, x.x * (O * -.5), x.y * (A * -.5), m & 1, m & 2, l, h, d, C || g, y);
+    }
+    var Z_S = new E(1, 1);
+    /* enfants déjà dans l'ordre d'affichage ? (presque toujours : inutile de retrier) */
+    function Z_o(t) {
+        let e = a.game.defaultLayerIndex, n = -Infinity, r = -Infinity;
+        for (let o = 0; o < t.length; o++) {
+            let s = t[o]._z, i = s.$layerIndex.layerIndex, m = s.$z.z;
+            i === void 0 || i === null ? i = e : 0, m === void 0 || m === null ? m = 0 : 0;
+            if (i < n || i === n && m < r)
+                return !1;
+            n = i, r = m;
+        }
+        return !0;
+    }
+    var Z_O = {}, Z_F = !1, Z_Q = new q(0, 0, 1, 1);
+    /* prévient les auditeurs d'un objet, seulement s'il y en a */
+    function Z_g(t, e, n) { let r = t.handlers[e]; r && Z_t(r), r = a.game.objEvents.handlers[e], r && Z_t(r, n); }
+    /* tout ce dont dépend la mise en page d'un texte ; null = texte animé, à refaire à chaque image */
+    function Z_n2(t, e) {
+        if (typeof t.textTransform == "function")
+            return null;
+        let n = t.textStyles;
+        if (n)
+            for (let o in n)
+                if (typeof n[o] == "function")
+                    return null;
+        let r = t.color;
+        return { t: t.text + "", s: t.textSize, f: t.font, w: e.width && t.width, l: t.align, e: t.letterSpacing, n: t.lineSpacing, x: t.textTransform, y: n, c: r, r: r ? r.r : 0, g: r ? r.g : 0, b: r ? r.b : 0, o: t.opacity, a: t.anchor, h: t.shader, u: t.uniform };
+    }
+    function Z_k(t, e, n, r) {
+        if (!t || t.t !== e.$text.text + "" || t.s !== e.$textSize.textSize || t.f !== e.$font.font || t.w !== (n.width && e.$width.width) || t.l !== e.$align.align || t.e !== e.$letterSpacing.letterSpacing || t.n !== e.$lineSpacing.lineSpacing || t.x !== e.$textTransform.textTransform || t.y !== e.$textStyles.textStyles || t.a !== e.$anchor.anchor || t.h !== e.$shader.shader || t.u !== e.$uniform.uniform)
+            return !1;
+        let o = e.$color.color, s = e.$opacity.opacity;
+        if (t.o === s && t.c === o && (!o || t.r === o.r && t.g === o.g && t.b === o.b))
+            return !0;
+        if (t.x || t.y)
+            return !1;
+        /* seules la couleur ou l'opacité ont bougé (texte qui clignote) : la mise en page reste */
+        for (let i of r.chars)
+            i.color = o || j.WHITE, i.opacity = s === void 0 || s === null ? 1 : s;
+        return t.o = s, t.c = o, t.r = o ? o.r : 0, t.g = o ? o.g : 0, t.b = o ? o.b : 0, !0;
+    }
+    class Z_R {
+        constructor() { this.m = {}; this.p = this.k = this.o = null; this.c = !1; this.sp = this.gp = this.tg = this.ev = null; this.$hidden = this; this.hidden = !1; this.$pos = this; this.pos = void 0; this.$scale = this; this.scale = void 0; this.$angle = this; this.angle = void 0; this.$fixed = this; this.fixed = void 0; this.$canvas = this; this.canvas = void 0; this.$mask = this; this.mask = void 0; this.$layerIndex = this; this.layerIndex = void 0; this.$z = this; this.z = void 0; this.$color = this; this.color = void 0; this.$opacity = this; this.opacity = void 0; this.$anchor = this; this.anchor = void 0; this.$outline = this; this.outline = void 0; this.$shader = this; this.shader = void 0; this.$uniform = this; this.uniform = void 0; this.$width = this; this.width = void 0; this.$height = this; this.height = void 0; this.$radius = this; this.radius = void 0; this.$quad = this; this.quad = void 0; this.$flipX = this; this.flipX = void 0; this.$flipY = this; this.flipY = void 0; this.$frame = this; this.frame = void 0; this.$text = this; this.text = void 0; this.$textSize = this; this.textSize = void 0; this.$font = this; this.font = void 0; this.$align = this; this.align = void 0; this.$lineSpacing = this; this.lineSpacing = void 0; this.$letterSpacing = this; this.letterSpacing = void 0; this.$textTransform = this; this.textTransform = void 0; this.$textStyles = this; this.textStyles = void 0; }
+    }
+    var Z_H = { hidden: "$hidden", pos: "$pos", scale: "$scale", angle: "$angle", fixed: "$fixed", canvas: "$canvas", mask: "$mask", layerIndex: "$layerIndex", z: "$z", color: "$color", opacity: "$opacity", anchor: "$anchor", outline: "$outline", shader: "$shader", uniform: "$uniform", width: "$width", height: "$height", radius: "$radius", quad: "$quad", flipX: "$flipX", flipY: "$flipY", frame: "$frame", text: "$text", textSize: "$textSize", font: "$font", align: "$align", lineSpacing: "$lineSpacing", letterSpacing: "$letterSpacing", textTransform: "$textTransform", textStyles: "$textStyles" };
+    var Z_B = { get paused() { return this._z.gp(); }, set paused(t) { this._z.sp(t); }, get tags() { return this._z.tg(); },
+        get hidden() { return this._z.$hidden.hidden; }, set hidden(t) { this._z.$hidden.hidden = t; }, get pos() { return this._z.$pos.pos; }, set pos(t) { this._z.$pos.pos = t; }, get scale() { return this._z.$scale.scale; }, set scale(t) { this._z.$scale.scale = t; }, get angle() { return this._z.$angle.angle; }, set angle(t) { this._z.$angle.angle = t; }, get fixed() { return this._z.$fixed.fixed; }, set fixed(t) { this._z.$fixed.fixed = t; }, get canvas() { return this._z.$canvas.canvas; }, set canvas(t) { this._z.$canvas.canvas = t; }, get mask() { return this._z.$mask.mask; }, set mask(t) { this._z.$mask.mask = t; }, get layerIndex() { return this._z.$layerIndex.layerIndex; }, set layerIndex(t) { this._z.$layerIndex.layerIndex = t; }, get z() { return this._z.$z.z; }, set z(t) { this._z.$z.z = t; }, get color() { return this._z.$color.color; }, set color(t) { this._z.$color.color = t; }, get opacity() { return this._z.$opacity.opacity; }, set opacity(t) { this._z.$opacity.opacity = t; }, get anchor() { return this._z.$anchor.anchor; }, set anchor(t) { this._z.$anchor.anchor = t; }, get outline() { return this._z.$outline.outline; }, set outline(t) { this._z.$outline.outline = t; }, get shader() { return this._z.$shader.shader; }, set shader(t) { this._z.$shader.shader = t; }, get uniform() { return this._z.$uniform.uniform; }, set uniform(t) { this._z.$uniform.uniform = t; }, get width() { return this._z.$width.width; }, set width(t) { this._z.$width.width = t; }, get height() { return this._z.$height.height; }, set height(t) { this._z.$height.height = t; }, get radius() { return this._z.$radius.radius; }, set radius(t) { this._z.$radius.radius = t; }, get quad() { return this._z.$quad.quad; }, set quad(t) { this._z.$quad.quad = t; }, get flipX() { return this._z.$flipX.flipX; }, set flipX(t) { this._z.$flipX.flipX = t; }, get flipY() { return this._z.$flipY.flipY; }, set flipY(t) { this._z.$flipY.flipY = t; }, get frame() { return this._z.$frame.frame; }, set frame(t) { this._z.$frame.frame = t; }, get text() { return this._z.$text.text; }, set text(t) { this._z.$text.text = t; }, get textSize() { return this._z.$textSize.textSize; }, set textSize(t) { this._z.$textSize.textSize = t; }, get font() { return this._z.$font.font; }, set font(t) { this._z.$font.font = t; }, get align() { return this._z.$align.align; }, set align(t) { this._z.$align.align = t; }, get lineSpacing() { return this._z.$lineSpacing.lineSpacing; }, set lineSpacing(t) { this._z.$lineSpacing.lineSpacing = t; }, get letterSpacing() { return this._z.$letterSpacing.letterSpacing; }, set letterSpacing(t) { this._z.$letterSpacing.letterSpacing = t; }, get textTransform() { return this._z.$textTransform.textTransform; }, set textTransform(t) { this._z.$textTransform.textTransform = t; }, get textStyles() { return this._z.$textStyles.textStyles; }, set textStyles(t) { this._z.$textStyles.textStyles = t; },
+        onKeyPress(...t) { return this._z.ev("onKeyPress", t); }, onKeyPressRepeat(...t) { return this._z.ev("onKeyPressRepeat", t); }, onKeyDown(...t) { return this._z.ev("onKeyDown", t); }, onKeyRelease(...t) { return this._z.ev("onKeyRelease", t); }, onMousePress(...t) { return this._z.ev("onMousePress", t); }, onMouseDown(...t) { return this._z.ev("onMouseDown", t); }, onMouseRelease(...t) { return this._z.ev("onMouseRelease", t); }, onMouseMove(...t) { return this._z.ev("onMouseMove", t); }, onCharInput(...t) { return this._z.ev("onCharInput", t); }, onTouchStart(...t) { return this._z.ev("onTouchStart", t); }, onTouchMove(...t) { return this._z.ev("onTouchMove", t); }, onTouchEnd(...t) { return this._z.ev("onTouchEnd", t); }, onScroll(...t) { return this._z.ev("onScroll", t); }, onGamepadButtonPress(...t) { return this._z.ev("onGamepadButtonPress", t); }, onGamepadButtonDown(...t) { return this._z.ev("onGamepadButtonDown", t); }, onGamepadButtonRelease(...t) { return this._z.ev("onGamepadButtonRelease", t); }, onGamepadStick(...t) { return this._z.ev("onGamepadStick", t); }, onButtonPress(...t) { return this._z.ev("onButtonPress", t); }, onButtonDown(...t) { return this._z.ev("onButtonDown", t); }, onButtonRelease(...t) { return this._z.ev("onButtonRelease", t); } };
+    /* la propriété C de l'objet t est tenue par le composant l */
+    function Z_d(t, e, C, l) {
+        if (Object.prototype.hasOwnProperty.call(t, C))
+            delete t[C];
+        let n = Z_H[C];
+        if (n !== void 0) {
+            e[n] = l;
+            return;
+        }
+        C in Z_B || Object.defineProperty(Z_B, C, { get() { let r = this._z.m[C]; return r === void 0 ? void 0 : r[C]; }, set(r) { let o = this._z.m[C]; o === void 0 ? this._z.m[C] = { [C]: r } : o[C] = r; }, configurable: !0, enumerable: !0 });
+        e.m[C] = l;
+    }
+    function Z_x(t, C) { let e = Z_H[C]; e !== void 0 ? (t[e] = t, t[C] = void 0) : t.m[C] = void 0; }
+    /* appelle les auditeurs d'un événement sans rien fabriquer ; la liste peut changer en route (un auditeur qui s'en va, un autre qui arrive) */
+    function Z_t(t, e) {
+        let n = t.handlers, r = n.arr;
+        r === null && (r = n.arr = Array.from(n.values(), s => s.o));
+        for (let o = 0; o < r.length; o++) {
+            let s = r[o];
+            if (!s.paused && (e === void 0 ? s.f() : s.f(e)) === Dn) {
+                let i = t.cancellers.get(s.n);
+                i && i();
+            }
+            if (n.arr !== r) {
+                let i = new Set;
+                for (let m = 0; m <= o; m++)
+                    i.add(r[m].n);
+                n.forEach(m => { if (!i.has(m) && (e === void 0 ? m() : m(e)) === Dn) {
+                    let u = t.cancellers.get(m);
+                    u && u();
+                } });
+                return;
+            }
+        }
+    }
+    /* ordre d'affichage, comme l'original */
+    function Z_s(d, C) { var _d, _f, _g, _h; let g = (_d = d.layerIndex) !== null && _d !== void 0 ? _d : a.game.defaultLayerIndex, y = (_f = C.layerIndex) !== null && _f !== void 0 ? _f : a.game.defaultLayerIndex; return g - y || ((_g = d.z) !== null && _g !== void 0 ? _g : 0) - ((_h = C.z) !== null && _h !== void 0 ? _h : 0); }
+    /* parcours de l'arbre des objets, de fiche en fiche (l'original appelle une fonction différente pour chaque objet) */
+    function Z_u(t) {
+        if (t.c)
+            return;
+        let e = t.k;
+        for (let r = 0, o = e.length; r < o && r < e.length; r++)
+            Z_u(e[r]._z);
+        let n = t.o.handlers.update;
+        n !== void 0 && Z_t(n), n = a.game.objEvents.handlers.update, n !== void 0 && Z_t(n, t.p);
+    }
+    function Z_w(t) {
+        let l = a.gfx.fixed, h = a.gfx.transform.m, d = h[0], C = h[1], g = h[4], y = h[5], O = h[12], A = h[13];
+        t.$fixed.fixed && (a.gfx.fixed = !0);
+        let P = t.$pos.pos, S = t.$scale.scale, W = t.$angle.angle;
+        P !== void 0 && X(P), S !== void 0 && rt(S), W && Ye(W);
+        let e = t.k;
+        e.length > 1 && !Z_o(e) && e.sort(Z_s);
+        let n = t.o.handlers.draw;
+        n !== void 0 && Z_t(n), n = a.game.objEvents.handlers.draw, n !== void 0 && Z_t(n, t.p);
+        for (let V = 0, x = e.length; V < x && V < e.length; V++) {
+            let i = e[V]._z;
+            if (!i.$hidden.hidden)
+                i.$canvas.canvas || i.$mask.mask ? i.p.draw() : Z_w(i);
+        }
+        h[0] = d, h[1] = C, h[4] = g, h[5] = y, h[12] = O, h[13] = A, a.gfx.fixed = l;
+    }
     function Pe(t) { var _d, _f, _g, _h; if (!t.pts)
         throw new Error('drawPolygon() requires property "pts".'); let e = t.pts.length; if (!(e < 3)) {
         if (ge(), X(t.pos), rt(t.scale), Ye(t.angle), X(t.offset), t.fill !== !1) {
@@ -1423,30 +1659,54 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         free() { let e = this.ctx.gl; e.deleteFramebuffer(this.glFramebuffer), e.deleteRenderbuffer(this.glRenderbuffer), this.tex.free(); }
     }, Yn = class {
         constructor(e, n, r, o) {
-            this.vqueue = [];
-            this.iqueue = [];
+            this.vn = 0;
+            this.in = 0;
+            this.white = null;
+            this.plain = null;
             this.numDraws = 0;
             this.curPrimitive = null;
             this.curTex = null;
             this.curShader = null;
-            this.curUniform = {};
-            let s = e.gl;
-            this.vertexFormat = n, this.ctx = e, this.stride = n.reduce((m, u) => m + u.size, 0), this.maxVertices = r, this.maxIndices = o;
-            let i = s.createBuffer();
-            if (!i)
-                throw new Error("Failed to create vertex buffer");
-            this.glVBuf = i, e.pushArrayBuffer(this.glVBuf), s.bufferData(s.ARRAY_BUFFER, r * 4, s.DYNAMIC_DRAW), e.popArrayBuffer(), this.glIBuf = s.createBuffer(), e.pushElementArrayBuffer(this.glIBuf), s.bufferData(s.ELEMENT_ARRAY_BUFFER, o * 4, s.DYNAMIC_DRAW), e.popElementArrayBuffer();
+            this.curUniform = Z_U;
+            this.ring = [];
+            this.turn = 0;
+            this.vertexFormat = n, this.ctx = e, this.stride = n.reduce((s, i) => s + i.size, 0), this.maxVertices = r, this.maxIndices = o, this.vdata = new Float32Array(r), this.idata = new Uint16Array(o);
+            for (let s = 0; s < 32; s++) {
+                let i = e.gl.createBuffer(), m = e.gl.createBuffer();
+                if (!i || !m)
+                    throw new Error("Failed to create vertex buffer");
+                this.ring.push([i, m]);
+            }
         }
-        push(e, n, r, o, s = null, i = {}) { (e !== this.curPrimitive || s !== this.curTex || o !== this.curShader || !Ln(this.curUniform, i) || this.vqueue.length + n.length * this.stride > this.maxVertices || this.iqueue.length + r.length > this.maxIndices) && this.flush(); let m = this.vqueue.length / this.stride; for (let u of n)
-            this.vqueue.push(u); for (let u of r)
-            this.iqueue.push(u + m); this.curPrimitive = e, this.curShader = o, this.curTex = s, this.curUniform = i; }
-        flush() { var _d, _f; if (!this.curPrimitive || !this.curShader || this.vqueue.length === 0 || this.iqueue.length === 0)
-            return; let e = this.ctx.gl; this.ctx.pushArrayBuffer(this.glVBuf), e.bufferSubData(e.ARRAY_BUFFER, 0, new Float32Array(this.vqueue)), this.ctx.pushElementArrayBuffer(this.glIBuf), e.bufferSubData(e.ELEMENT_ARRAY_BUFFER, 0, new Uint16Array(this.iqueue)), this.ctx.setVertexFormat(this.vertexFormat), this.curShader.bind(), this.curShader.send(this.curUniform), (_d = this.curTex) === null || _d === void 0 ? void 0 : _d.bind(), e.drawElements(this.curPrimitive, this.iqueue.length, e.UNSIGNED_SHORT, 0), (_f = this.curTex) === null || _f === void 0 ? void 0 : _f.unbind(), this.curShader.unbind(), this.ctx.popArrayBuffer(), this.ctx.popElementArrayBuffer(), this.vqueue = [], this.iqueue = [], this.numDraws++; }
-        free() { let e = this.ctx.gl; e.deleteBuffer(this.glVBuf), e.deleteBuffer(this.glIBuf); }
+        room(e, n, r, o, s, i) {
+            let m = e === this.curPrimitive && o === this.curShader && (i === this.curUniform || Ln(this.curUniform, i)), u = this.curTex, c = null;
+            if (m && s !== u) {
+                if (s === this.plain && u && u.white)
+                    s = u, c = u.white;
+                else if (u === this.plain && s && s.white) {
+                    for (let p = 2; p < this.vn; p += 8)
+                        this.vdata[p] = s.white[0], this.vdata[p + 1] = s.white[1];
+                    this.curTex = s;
+                }
+            }
+            (!m || s !== this.curTex || this.vn + n > this.maxVertices || this.in + r > this.maxIndices) && (this.flush(), this.curPrimitive = e, this.curShader = o, this.curTex = s, this.curUniform = i);
+            this.white = c;
+        }
+        push(e, n, r, o, s = null, i = Z_U) { this.room(e, n.length, r.length, o, s, i); let m = this.vn / this.stride; this.vdata.set(n, this.vn), this.vn += n.length; for (let u = 0; u < r.length; u++)
+            this.idata[this.in++] = r[u] + m; }
+        flush() {
+            if (!this.curPrimitive || !this.curShader || this.vn === 0 || this.in === 0)
+                return;
+            let e = this.ctx.gl, n = this.ring[this.turn = (this.turn + 1) % this.ring.length];
+            this.ctx.pushArrayBuffer(n[0]), e.bufferData(e.ARRAY_BUFFER, this.vdata.subarray(0, this.vn), e.DYNAMIC_DRAW), this.ctx.pushElementArrayBuffer(n[1]), e.bufferData(e.ELEMENT_ARRAY_BUFFER, this.idata.subarray(0, this.in), e.DYNAMIC_DRAW);
+            this.ctx.setVertexFormat(this.vertexFormat), this.curShader.bind(), this.curShader.send(this.curUniform), this.curTex && this.curTex.bind(), e.drawElements(this.curPrimitive, this.in, e.UNSIGNED_SHORT, 0), this.curTex && this.curTex.unbind(), this.curShader.unbind(), this.ctx.popArrayBuffer(), this.ctx.popElementArrayBuffer(),
+                this.vn = 0, this.in = 0, this.numDraws++;
+        }
+        free() { let e = this.ctx.gl; for (let n of this.ring)
+            e.deleteBuffer(n[0]), e.deleteBuffer(n[1]); }
     };
     function St(t) { let e = [], n = s => { e.push(s), t(s); }, r = () => { var _d; e.pop(), t((_d = o()) !== null && _d !== void 0 ? _d : null); }, o = () => e[e.length - 1]; return [n, r, o]; }
-    function ci(t, e = {}) { let n = []; function r(V) { n.push(V); } function o() { n.forEach(x => x()); let V = t.getExtension("WEBGL_lose_context"); V && V.loseContext(); } let s = null; function i(V) { if (Ln(V, s))
-        return; s = V; let x = V.reduce((w, S) => w + S.size, 0); V.reduce((w, S, G) => (t.vertexAttribPointer(G, S.size, t.FLOAT, !1, x * 4, w), t.enableVertexAttribArray(G), w + S.size * 4), 0); } let [m, u] = St(V => t.bindTexture(t.TEXTURE_2D, V)), [c, p] = St(V => t.bindBuffer(t.ARRAY_BUFFER, V)), [b, l] = St(V => t.bindBuffer(t.ELEMENT_ARRAY_BUFFER, V)), [h, d] = St(V => t.bindFramebuffer(t.FRAMEBUFFER, V)), [C, g] = St(V => t.bindRenderbuffer(t.RENDERBUFFER, V)), [y, O] = St(V => { if (!V)
+    function ci(t, e = {}) { let n = []; function r(V) { n.push(V); } function o() { n.forEach(x => x()); let V = t.getExtension("WEBGL_lose_context"); V && V.loseContext(); } let s = null; function i(V) { let x = V.reduce((w, S) => w + S.size, 0); V.reduce((w, S, G) => (t.vertexAttribPointer(G, S.size, t.FLOAT, !1, x * 4, w), t.enableVertexAttribArray(G), w + S.size * 4), 0); } let [m, u] = St(V => t.bindTexture(t.TEXTURE_2D, V)), [c, p] = St(V => t.bindBuffer(t.ARRAY_BUFFER, V)), [b, l] = St(V => t.bindBuffer(t.ELEMENT_ARRAY_BUFFER, V)), [h, d] = St(V => t.bindFramebuffer(t.FRAMEBUFFER, V)), [C, g] = St(V => t.bindRenderbuffer(t.RENDERBUFFER, V)), [y, O] = St(V => { if (!V)
         return; let { x, y: w, w: S, h: G } = V; t.viewport(x, w, S, G); }), [A, R] = St(V => t.useProgram(V)); return y({ x: 0, y: 0, w: t.drawingBufferWidth, h: t.drawingBufferHeight }), { gl: t, opts: e, onDestroy: r, destroy: o, pushTexture2D: m, popTexture2D: u, pushArrayBuffer: c, popArrayBuffer: p, pushElementArrayBuffer: b, popElementArrayBuffer: l, pushFramebuffer: h, popFramebuffer: d, pushRenderbuffer: C, popRenderbuffer: g, pushViewport: y, popViewport: O, pushProgram: A, popProgram: R, setVertexFormat: i }; }
     var Qr = {};
     function pi(t, e) { if (e.override) {
@@ -1489,7 +1749,11 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             return { width: 0, height: 0, chars: [], opt: t, renderedText: "" };
         let { charStyleMap: n, text: r } = $n(t.text + ""), o = Os(r);
         if (e instanceof At || typeof e == "string") {
-            let A = e instanceof At ? e.fontface.family : e, R = e instanceof At ? { outline: e.outline, filter: e.filter } : { outline: null, filter: Zt }, V = (_d = Qr[A]) !== null && _d !== void 0 ? _d : { font: { tex: new Ve(a.gfx.ggl, 2048, 2048, { filter: R.filter }), map: {}, size: 64 }, cursor: new E(0), maxHeight: 0, outline: R.outline };
+            let A = e instanceof At ? e.fontface.family : e, R = e instanceof At ? { outline: e.outline, filter: e.filter } : { outline: null, filter: Zt }, V = (_d = Qr[A]) !== null && _d !== void 0 ? _d : { font: { tex: new Ve(a.gfx.ggl, 1024, 1024, { filter: R.filter }), map: {}, size: 64 }, cursor: new E(0), maxHeight: 0, outline: R.outline };
+            if (!Qr[A]) {
+                let x = V.font.tex, w = x.width - 8, S = x.height - 8;
+                x.update(new ImageData(new Uint8ClampedArray(256).fill(255), 8, 8), w, S), x.white = [(w + 4) / x.width, (S + 4) / x.height];
+            }
             Qr[A] || (Qr[A] = V), e = V.font;
             for (let x of o)
                 if (!V.font.map[x]) {
@@ -1505,7 +1769,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
                     let M = Math.ceil(Math.abs(S.actualBoundingBoxAscent)) + Math.ceil(Math.abs(S.actualBoundingBoxDescent));
                     V.outline && V.outline.width && V.outline.color && (w.lineJoin = "round", w.lineWidth = V.outline.width * 2, w.strokeStyle = V.outline.color.toHex(), w.strokeText(x, V.outline.width, V.outline.width), G += V.outline.width * 2, M += V.outline.width * 3), w.fillText(x, (_g = (_f = V.outline) === null || _f === void 0 ? void 0 : _f.width) !== null && _g !== void 0 ? _g : 0, (_j = (_h = V.outline) === null || _h === void 0 ? void 0 : _h.width) !== null && _j !== void 0 ? _j : 0);
                     let D = w.getImageData(0, 0, G, M);
-                    if (V.cursor.x + G > 2048 && (V.cursor.x = 0, V.cursor.y += V.maxHeight, V.maxHeight = 0, V.cursor.y > 2048))
+                    if (V.cursor.x + G > 1024 && (V.cursor.x = 0, V.cursor.y += V.maxHeight, V.maxHeight = 0, V.cursor.y + M > 1016))
                         throw new Error("Font atlas exceeds character limit");
                     e.tex.update(D, V.cursor.x, V.cursor.y), e.map[x] = new q(V.cursor.x, V.cursor.y, G, M), V.cursor.x += G + 1, V.maxHeight = Math.max(V.maxHeight, M);
                 }
@@ -1547,12 +1811,26 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         }
         return { width: p, height: b, chars: O, opt: t, renderedText: r };
     }
-    function it(t) { var _d, _f; if (t.width === void 0 || t.height === void 0)
-        throw new Error('drawUVQuad() requires property "width" and "height".'); if (t.width <= 0 || t.height <= 0)
-        return; let e = t.width, n = t.height, o = _e(t.anchor || mt).scale(new E(e, n).scale(-.5)), s = t.quad || new q(0, 0, 1, 1), i = t.color || I(255, 255, 255), m = (_d = t.opacity) !== null && _d !== void 0 ? _d : 1, u = t.tex ? .1 / t.tex.width : 0, c = t.tex ? .1 / t.tex.height : 0, p = s.x + u, b = s.y + c, l = s.w - u * 2, h = s.h - c * 2; ge(), X(t.pos), Ye(t.angle), rt(t.scale), X(o), Le([{ pos: new E(-e / 2, n / 2), uv: new E(t.flipX ? p + l : p, t.flipY ? b : b + h), color: i, opacity: m }, { pos: new E(-e / 2, -n / 2), uv: new E(t.flipX ? p + l : p, t.flipY ? b + h : b), color: i, opacity: m }, { pos: new E(e / 2, -n / 2), uv: new E(t.flipX ? p : p + l, t.flipY ? b + h : b), color: i, opacity: m }, { pos: new E(e / 2, n / 2), uv: new E(t.flipX ? p : p + l, t.flipY ? b : b + h), color: i, opacity: m }], [0, 1, 3, 1, 2, 3], t.fixed, t.tex, t.shader, (_f = t.uniform) !== null && _f !== void 0 ? _f : void 0), me(); }
-    function He(t) { var _d; ge(), X(t.opt.pos), Ye(t.opt.angle), X(_e((_d = t.opt.anchor) !== null && _d !== void 0 ? _d : "topleft").add(1, 1).scale(t.width, t.height).scale(-.5)), t.chars.forEach(e => { it({ tex: e.tex, width: e.width, height: e.height, pos: e.pos, scale: e.scale, angle: e.angle, color: e.color, opacity: e.opacity, quad: e.quad, anchor: "center", uniform: t.opt.uniform, shader: t.opt.shader, fixed: t.opt.fixed }); }), me(); }
+    function it(t) {
+        if (t.width === void 0 || t.height === void 0)
+            throw new Error('drawUVQuad() requires property "width" and "height".');
+        let e = t.quad, n = _e(t.anchor || mt);
+        Z_q(t.tex, e ? e.x : 0, e ? e.y : 0, e ? e.w : 1, e ? e.h : 1, t.width, t.height, t.pos, t.angle, t.scale, n.x * (t.width * -.5), n.y * (t.height * -.5), t.flipX, t.flipY, t.color, t.opacity, t.fixed, t.shader, t.uniform);
+    }
+    function He(t) {
+        let e = t.opt, n = _e(e.anchor || "topleft"), r = t.chars;
+        ge(), X(e.pos), Ye(e.angle), X(new E((n.x + 1) * t.width * -.5, (n.y + 1) * t.height * -.5));
+        for (let o = 0; o < r.length; o++) {
+            let s = r[o], i = s.quad;
+            Z_q(s.tex, i.x, i.y, i.w, i.h, s.width, s.height, s.pos, s.angle, s.scale, 0, 0, !1, !1, s.color, s.opacity, e.fixed, e.shader, e.uniform);
+        }
+        me();
+    }
     function xe(t) { if (t.width === void 0 || t.height === void 0)
-        throw new Error('drawRect() requires property "width" and "height".'); if (t.width <= 0 || t.height <= 0)
+        throw new Error('drawRect() requires property "width" and "height".'); if (!t.radius && !t.outline && !t.gradient && !t.angle && !t.scale && t.fill !== !1) {
+        Z_r2(t.fixed, t.width, t.height, t.anchor, t.color, t.opacity, t.shader, t.uniform, t.pos);
+        return;
+    } if (t.width <= 0 || t.height <= 0)
         return; let e = t.width, n = t.height, o = _e(t.anchor || mt).add(1, 1).scale(new E(e, n).scale(-.5)), s = [new E(0, 0), new E(e, 0), new E(e, n), new E(0, n)]; if (t.radius) {
         let i = Math.min(e, n) / 2, m = Array.isArray(t.radius) ? t.radius.map(u => Math.min(i, u)) : new Array(4).fill(Math.min(i, t.radius));
         s = [new E(m[0], 0), ...m[1] ? wt(new E(e - m[1], m[1]), m[1], m[1], 270, 360) : [v(e, 0)], ...m[2] ? wt(new E(e - m[2], n - m[2]), m[2], m[2], 0, 90) : [v(e, n)], ...m[3] ? wt(new E(m[3], n - m[3]), m[3], m[3], 90, 180) : [v(0, n)], ...m[0] ? wt(new E(m[0], m[0]), m[0], m[0], 180, 270) : []];
@@ -1617,14 +1895,14 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         Le(g, C, t.fixed, t.tex, t.shader, (_h = t.uniform) !== null && _h !== void 0 ? _h : void 0);
     }
     else
-        t.width && t.height ? (o.x = t.width / n, o.y = t.height / r) : t.width ? (o.x = t.width / n, o.y = o.x) : t.height && (o.y = t.height / r, o.x = o.y), it(Object.assign({}, t, { scale: o.scale(t.scale || new E(1)), tex: t.tex, quad: e, width: n, height: r })); }
+        Z_t2(t.tex, e.x, e.y, e.w, e.h, t.width, t.height, (t.flipX ? 1 : 0) | (t.flipY ? 2 : 0), t.pos, t.angle, t.scale, t.anchor, t.color, t.opacity, t.fixed, t.shader, void 0, t.uniform); }
     function yi(t) { var _d, _f, _g; if (!t.sprite)
         throw new Error('drawSprite() requires property "sprite"'); let e = Kt(t.sprite); if (!e || !e.data)
         return; let n = e.data.frames[(_d = t.frame) !== null && _d !== void 0 ? _d : 0]; if (!n)
         throw new Error(`Frame not found: ${(_f = t.frame) !== null && _f !== void 0 ? _f : 0}`); Vt(Object.assign({}, t, { tex: e.data.tex, quad: n.scale((_g = t.quad) !== null && _g !== void 0 ? _g : new q(0, 0, 1, 1)) })); }
     function xi(t, e) { let n = a.gfx.ggl.gl; Qn(t, e, n.NOTEQUAL); }
     function eo(t) { He(Ue(t)); }
-    var vi = (t, e) => { var _d, _f, _g, _h, _j; let n = qn(e, tn, nn), r = (_d = t.pixelDensity) !== null && _d !== void 0 ? _d : 1, o = (_f = t.scale) !== null && _f !== void 0 ? _f : 1, { gl: s } = e, i = Ve.fromImage(e, new ImageData(new Uint8ClampedArray([255, 255, 255, 255]), 1, 1)), m = t.width && t.height ? new st(e, t.width * r * o, t.height * r * o) : new st(e, s.drawingBufferWidth, s.drawingBufferHeight), u = null, c = 1; t.background && (typeof t.background == "string" ? u = I(t.background) : (u = I(...t.background), c = (_g = t.background[3]) !== null && _g !== void 0 ? _g : 1), s.clearColor(u.r / 255, u.g / 255, u.b / 255, c !== null && c !== void 0 ? c : 1)), s.enable(s.BLEND), s.blendFuncSeparate(s.ONE, s.ONE_MINUS_SRC_ALPHA, s.ONE, s.ONE_MINUS_SRC_ALPHA); let p = new Yn(e, en, us, cs), b = Ve.fromImage(e, new ImageData(new Uint8ClampedArray([128, 128, 128, 255, 190, 190, 190, 255, 190, 190, 190, 255, 128, 128, 128, 255]), 2, 2), { wrap: "repeat", filter: "nearest" }); return { lastDrawCalls: 0, ggl: e, defShader: n, defTex: i, frameBuffer: m, postShader: null, postShaderUniform: null, renderer: p, transform: new fe, transformStack: [], bgTex: b, bgColor: u, bgAlpha: c, width: (_h = t.width) !== null && _h !== void 0 ? _h : s.drawingBufferWidth / r / o, height: (_j = t.height) !== null && _j !== void 0 ? _j : s.drawingBufferHeight / r / o, viewport: { x: 0, y: 0, width: s.drawingBufferWidth, height: s.drawingBufferHeight, scale: 1 }, fixed: !1 }; };
+    var vi = (t, e) => { var _d, _f, _g, _h, _j; let n = qn(e, tn, nn), r = (_d = t.pixelDensity) !== null && _d !== void 0 ? _d : 1, o = (_f = t.scale) !== null && _f !== void 0 ? _f : 1, { gl: s } = e, i = Ve.fromImage(e, new ImageData(new Uint8ClampedArray([255, 255, 255, 255]), 1, 1)), m = t.width && t.height ? new st(e, t.width * r * o, t.height * r * o) : new st(e, s.drawingBufferWidth, s.drawingBufferHeight), u = null, c = 1; t.background && (typeof t.background == "string" ? u = I(t.background) : (u = I(...t.background), c = (_g = t.background[3]) !== null && _g !== void 0 ? _g : 1), s.clearColor(u.r / 255, u.g / 255, u.b / 255, c !== null && c !== void 0 ? c : 1)), s.enable(s.BLEND), s.blendFuncSeparate(s.ONE, s.ONE_MINUS_SRC_ALPHA, s.ONE, s.ONE_MINUS_SRC_ALPHA); let p = new Yn(e, en, us, cs); p.plain = i; let b = Ve.fromImage(e, new ImageData(new Uint8ClampedArray([128, 128, 128, 255, 190, 190, 190, 255, 190, 190, 190, 255, 128, 128, 128, 255]), 2, 2), { wrap: "repeat", filter: "nearest" }); return { lastDrawCalls: 0, ggl: e, defShader: n, defTex: i, frameBuffer: m, postShader: null, postShaderUniform: null, renderer: p, transform: new fe, transformStack: [], bgTex: b, bgColor: u, bgAlpha: c, width: (_h = t.width) !== null && _h !== void 0 ? _h : s.drawingBufferWidth / r / o, height: (_j = t.height) !== null && _j !== void 0 ? _j : s.drawingBufferHeight / r / o, viewport: { x: 0, y: 0, width: s.drawingBufferWidth, height: s.drawingBufferHeight, scale: 1 }, fixed: !1 }; };
     function at(t) { return t.fixed ? !0 : t.parent ? at(t.parent) : !1; }
     function je(t) { return { color: t.color, opacity: t.opacity, anchor: t.anchor, outline: t.outline, shader: t.shader, uniform: t.uniform }; }
     function wi(t, e = {}) { return { id: "circle", radius: t, draw() { Ne(Object.assign(je(this), { radius: this.radius, fill: e.fill })); }, renderArea() { return new W(new E(this.anchor ? 0 : -this.radius), this.radius * 2, this.radius * 2); }, inspect() { return `radius: ${Math.ceil(this.radius)}`; } }; }
@@ -1684,7 +1962,10 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         throw new Error(`Polygon's need more than two points, ${t.length} points provided`); return { id: "polygon", pts: t, colors: e.colors, uv: e.uv, tex: e.tex, radius: e.radius, draw() { Pe(Object.assign(je(this), { pts: this.pts, colors: this.colors, uv: this.uv, tex: this.tex, radius: this.radius, fill: e.fill, triangulate: e.triangulate })); }, renderArea() { return new be(this.pts); }, inspect() { return `polygon: ${this.pts.map(n => `[${n.x},${n.y}]`).join(",")}`; } }; }
     function er(t, e, n) { let r; return a.game.root.get("area").forEach(s => { if (n && n.some(u => s.is(u)))
         return; let m = s.worldArea().raycast(t, e); m && (r ? m.fraction < r.fraction && (r = m, r.object = s) : (r = m, r.object = s)); }), r; }
-    function tr(t, e, n = {}) { return { id: "rect", width: t, height: e, radius: n.radius || 0, draw() { xe(Object.assign(je(this), { width: this.width, height: this.height, radius: this.radius, fill: n.fill })); }, renderArea() { return new W(v(0), this.width, this.height); }, inspect() { return `rect: (${Math.ceil(this.width)}w, ${Math.ceil(this.height)}h)`; } }; }
+    function tr(t, e, n = {}) { return { id: "rect", width: t, height: e, radius: n.radius || 0, draw() { let z = this._z, t = z.$radius.radius, e = z.$outline.outline; if (!t && !e && n.fill !== !1 && z.$width.width !== void 0 && z.$height.height !== void 0) {
+            Z_r2(void 0, z.$width.width, z.$height.height, z.$anchor.anchor, z.$color.color, z.$opacity.opacity, z.$shader.shader, z.$uniform.uniform);
+            return;
+        } xe(Object.assign(je(this), { width: this.width, height: this.height, radius: t, fill: n.fill })); }, renderArea() { return new W(v(0), this.width, this.height); }, inspect() { return `rect: (${Math.ceil(this.width)}w, ${Math.ceil(this.height)}h)`; } }; }
     function Vi(t, e) { return Object.assign(Object.assign({ id: "shader", shader: t }, typeof e == "function" ? { uniform: e(), update() { this.uniform = e(); } } : { uniform: e }), { inspect() { return `shader: ${t}`; } }); }
     function Pi(t, e) { var _d; if (!e.tileWidth || !e.tileHeight)
         throw new Error("Must provide tileWidth and tileHeight."); let n = a.game.root.add([Pt((_d = e.pos) !== null && _d !== void 0 ? _d : v(0))]), r = t.length, o = 0, s = null, i = null, m = null, u = null, c = x => x.x + x.y * o, p = x => v(Math.floor(x % o), Math.floor(x / o)), b = () => { s = []; for (let x of n.children)
@@ -1804,11 +2085,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     function Ji(...t) { return tt("camScale", "setCamScale / getCamScale"), t.length > 0 && io(...t), ao(); }
     function Zi(t) { return tt("camRot", "setCamRot / getCamRot"), t !== void 0 && uo(t), co(); }
     function ea(t = I(255, 255, 255), e = 1) { return tt("camFlash", "flash"), lo(t, e); }
-    function dn(t = []) { let e = new Map, n = [], r = {}, o = new ze, s = [], i = new Set("*"), m = a.globalOpt.tagsAsComponents, u = null, c = !1, p = { id: As(), hidden: !1, transform: new fe, children: [], parent: null, set paused(l) { if (l !== c) {
-            c = l;
-            for (let h of s)
-                h.paused = l;
-        } }, get paused() { return c; }, get tags() { return Array.from(i); }, add(l) { let h = Array.isArray(l) ? dn(l) : l; if (h.parent)
+    function dn(t = []) { let e = new Map, n = [], r = {}, o = new ze, s = [], i = new Set("*"), m = a.globalOpt.tagsAsComponents, u = null, c = !1, Z = new Z_R, p = { __proto__: Z_B, _z: Z, id: As(), transform: new fe, children: [], parent: null, add(l) { let h = Array.isArray(l) ? dn(l) : l; if (h.parent)
             throw new Error("Cannot add a game obj that already has a parent."); return h.parent = this, h.transform = dt(h), this.children.push(h), h.trigger("add", h), a.game.events.trigger("add", h), h; }, readd(l) { let h = this.children.indexOf(l); return h !== -1 && (this.children.splice(h, 1), this.children.push(l)), l; }, remove(l) { let h = this.children.indexOf(l); if (h !== -1) {
             l.parent = null, this.children.splice(h, 1);
             let d = C => { C.trigger("destroy"), a.game.events.trigger("destroy", C), C.children.forEach(g => d(g)); };
@@ -1817,15 +2094,21 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             this.get(l).forEach(h => this.remove(h));
         else
             for (let h of [...this.children])
-                this.remove(h); }, fixedUpdate() { this.paused || (this.children.forEach(l => l.fixedUpdate()), this.trigger("fixedUpdate")); }, update() { this.paused || (this.children.forEach(l => l.update()), this.trigger("update")); }, draw() { if (this.hidden)
-            return; this.canvas && (Ce(), this.canvas.bind()); let l = a.gfx.fixed; this.fixed && (a.gfx.fixed = !0), ge(), X(this.pos), rt(this.scale), Ye(this.angle); let h = this.children.sort((d, C) => { var _d, _f, _g, _h; let g = (_d = d.layerIndex) !== null && _d !== void 0 ? _d : a.game.defaultLayerIndex, y = (_f = C.layerIndex) !== null && _f !== void 0 ? _f : a.game.defaultLayerIndex; return g - y || ((_g = d.z) !== null && _g !== void 0 ? _g : 0) - ((_h = C.z) !== null && _h !== void 0 ? _h : 0); }); if (this.mask) {
+                this.remove(h); }, fixedUpdate() { this.paused || (this.children.forEach(l => l.fixedUpdate()), this.trigger("fixedUpdate")); }, update() { Z_u(Z); }, draw() { if (Z.$hidden.hidden)
+            return; if (!Z.$canvas.canvas && !Z.$mask.mask) {
+            Z_w(Z);
+            return;
+        } this.canvas && (Ce(), this.canvas.bind()); let l = a.gfx.fixed; this.fixed && (a.gfx.fixed = !0), ge(), X(this.pos), rt(this.scale), Ye(this.angle); let h = Z_o(this.children) ? this.children : this.children.sort((d, C) => { var _d, _f, _g, _h; let g = (_d = d.layerIndex) !== null && _d !== void 0 ? _d : a.game.defaultLayerIndex, y = (_f = C.layerIndex) !== null && _f !== void 0 ? _f : a.game.defaultLayerIndex; return g - y || ((_g = d.z) !== null && _g !== void 0 ? _g : 0) - ((_h = C.z) !== null && _h !== void 0 ? _h : 0); }); if (this.mask) {
             let d = { intersect: a.k.drawMasked, subtract: a.k.drawSubtracted }[this.mask];
             if (!d)
                 throw new Error(`Invalid mask func: "${this.mask}"`);
             d(() => { h.forEach(C => C.draw()); }, () => { this.trigger("draw"); });
         }
-        else
-            this.trigger("draw"), h.forEach(d => d.draw()); me(), a.gfx.fixed = l, this.canvas && (Ce(), this.canvas.unbind()); }, drawInspect() { this.hidden || (ge(), X(this.pos), rt(this.scale), Ye(this.angle), this.children.forEach(l => l.drawInspect()), this.trigger("drawInspect"), me()); }, use(l) { var _d; if (typeof l == "string")
+        else {
+            Z_g(o, "draw", this);
+            for (let d = 0, C = h.length; d < C && d < h.length; d++)
+                h[d].draw();
+        } me(), a.gfx.fixed = l, this.canvas && (Ce(), this.canvas.unbind()); }, drawInspect() { this.hidden || (ge(), X(this.pos), rt(this.scale), Ye(this.angle), this.children.forEach(l => l.drawInspect()), this.trigger("drawInspect"), me()); }, use(l) { var _d; if (typeof l == "string")
             return i.add(l); if (!l || typeof l != "object")
             throw new Error(`You can only pass a component or a string to .use(), you passed a "${typeof l}"`); let h = []; l.id ? (this.unuse(l.id), r[l.id] = [], h = r[l.id], e.set(l.id, l), m && i.add(l.id)) : n.push(l); for (let C in l) {
             if (ps.has(C))
@@ -1833,11 +2116,11 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             let g = Object.getOwnPropertyDescriptor(l, C);
             if (g)
                 if (typeof g.value == "function" && (l[C] = l[C].bind(this)), g.set && Object.defineProperty(l, C, { set: g.set.bind(this) }), g.get && Object.defineProperty(l, C, { get: g.get.bind(this) }), ds.has(C)) {
-                    let y = C === "add" ? () => { var _d; u = O => h.push(O), (_d = l[C]) === null || _d === void 0 ? void 0 : _d.call(l), u = null; } : l[C];
-                    h.push(this.on(C, y).cancel);
+                    let y = C === "add" ? () => { var _d; u = O => h.push(O), (_d = l[C]) === null || _d === void 0 ? void 0 : _d.call(l), u = null; } : l[C], O = o.on(C, y);
+                    u && u(() => O.cancel()), h.push(O.cancel);
                 }
                 else if (this[C] === void 0)
-                    Object.defineProperty(this, C, { get: () => l[C], set: y => l[C] = y, configurable: !0, enumerable: !0 }), h.push(() => delete this[C]);
+                    Z_d(this, Z, C, l), h.push(() => Z_x(Z, C));
                 else {
                     let y = (_d = e.values().find(O => O[C] !== void 0)) === null || _d === void 0 ? void 0 : _d.id;
                     throw new Error(`Duplicate component property: "${C}" while adding component "${l.id}"` + (y ? ` (originally added by "${y}")` : ""));
@@ -1888,7 +2171,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             for (let h of l)
                 i.delete(h), this.trigger("untag", h), a.game.events.trigger("untag", this, h);
         else
-            i.delete(l), this.trigger("untag", l), a.game.events.trigger("untag", this, l); }, has(l, h = "and") { return Array.isArray(l) ? h === "and" ? l.every(d => e.has(d)) : l.some(d => e.has(d)) : e.has(l); }, on(l, h) { let d = o.on(l, h.bind(this)); return u && u(() => d.cancel()), d; }, trigger(l, ...h) { o.trigger(l, ...h), a.game.objEvents.trigger(l, this, ...h); }, destroy() { this.parent && this.parent.remove(this); }, inspect() { var _d, _f; let l = {}; for (let [h, d] of e)
+            i.delete(l), this.trigger("untag", l), a.game.events.trigger("untag", this, l); }, has(l, h = "and") { return Array.isArray(l) ? h === "and" ? l.every(d => e.has(d)) : l.some(d => e.has(d)) : e.has(l); }, on(l, h) { let d = o.on(l, h.bind(this)); return u && u(() => d.cancel()), d; }, trigger(l, ...h) { o.handlers[l] && o.trigger(l, ...h), a.game.objEvents.handlers[l] && a.game.objEvents.trigger(l, this, ...h); }, destroy() { this.parent && this.parent.remove(this); }, inspect() { var _d, _f; let l = {}; for (let [h, d] of e)
             l[h] = (_f = (_d = d.inspect) === null || _d === void 0 ? void 0 : _d.call(d)) !== null && _f !== void 0 ? _f : null; for (let [h, d] of n.entries()) {
             if (d.inspect) {
                 l[h] = d.inspect();
@@ -1896,8 +2179,11 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
             }
             for (let [C, g] of Object.entries(d))
                 typeof g != "function" && (l[C] = `${C}: ${g}`);
-        } return l; }, onAdd(l) { return this.on("add", l); }, onFixedUpdate(l) { return this.on("fixedUpdate", l); }, onUpdate(l) { return this.on("update", l); }, onDraw(l) { return this.on("draw", l); }, onDestroy(l) { return this.on("destroy", l); }, onUse(l) { return this.on("use", l); }, onUnuse(l) { return this.on("unuse", l); }, clearEvents() { o.clear(); } }, b = ["onKeyPress", "onKeyPressRepeat", "onKeyDown", "onKeyRelease", "onMousePress", "onMouseDown", "onMouseRelease", "onMouseMove", "onCharInput", "onMouseMove", "onTouchStart", "onTouchMove", "onTouchEnd", "onScroll", "onGamepadButtonPress", "onGamepadButtonDown", "onGamepadButtonRelease", "onGamepadStick", "onButtonPress", "onButtonDown", "onButtonRelease"]; for (let l of b)
-        p[l] = (...h) => { var _d, _f; let d = (_f = (_d = a.app)[l]) === null || _f === void 0 ? void 0 : _f.call(_d, ...h); return s.push(d), p.onDestroy(() => d.cancel()), p.on("sceneEnter", () => { var _d, _f; s.splice(s.indexOf(d), 1); let C = (_f = (_d = a.app)[l]) === null || _f === void 0 ? void 0 : _f.call(_d, ...h); ke.replace(d, C), s.push(d); }), d; }; for (let l of t)
+        } return l; }, onAdd(l) { return this.on("add", l); }, onFixedUpdate(l) { return this.on("fixedUpdate", l); }, onUpdate(l) { return this.on("update", l); }, onDraw(l) { return this.on("draw", l); }, onDestroy(l) { return this.on("destroy", l); }, onUse(l) { return this.on("use", l); }, onUnuse(l) { return this.on("unuse", l); }, clearEvents() { o.clear(); } }, b = ["onKeyPress", "onKeyPressRepeat", "onKeyDown", "onKeyRelease", "onMousePress", "onMouseDown", "onMouseRelease", "onMouseMove", "onCharInput", "onMouseMove", "onTouchStart", "onTouchMove", "onTouchEnd", "onScroll", "onGamepadButtonPress", "onGamepadButtonDown", "onGamepadButtonRelease", "onGamepadStick", "onButtonPress", "onButtonDown", "onButtonRelease"]; Z.p = p, Z.k = p.children, Z.o = o, Z.sp = l => { if (l !== c) {
+        Z.c = c = l;
+        for (let h of s)
+            h.paused = l;
+    } }, Z.gp = () => c, Z.tg = () => Array.from(i), Z.ev = (l, h) => { var _d, _f; let d = (_f = (_d = a.app)[l]) === null || _f === void 0 ? void 0 : _f.call(_d, ...h); return s.push(d), p.onDestroy(() => d.cancel()), p.on("sceneEnter", () => { var _d, _f; s.splice(s.indexOf(d), 1); let C = (_f = (_d = a.app)[l]) === null || _f === void 0 ? void 0 : _f.call(_d, ...h); ke.replace(d, C), s.push(d); }), d; }; for (let l of t)
         p.use(l); return p; }
     var ta = () => ({ events: new ze, objEvents: new ze, root: dn([]), gravity: null, scenes: {}, currentScene: null, layers: null, defaultLayerIndex: 0, logs: [], cam: { pos: null, scale: new E(1), angle: 0, shake: 0, transform: new fe } });
     function na(t) { a.game.gravity = t ? (a.game.gravity || v(0, 1)).unit().scale(t) : null; }
@@ -1905,7 +2191,7 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
     function oa(t) { a.game.gravity = t.unit().scale(a.game.gravity ? a.game.gravity.len() : 1); }
     function ht() { return a.game.gravity ? a.game.gravity.unit() : v(0, 1); }
     var sa = Ao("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");
-    var ia = () => (() => { let e = new (window.AudioContext || window.webkitAudioContext), n = e.createGain(); n.connect(e.destination); let r = new ot(Bs(e)); return e.decodeAudioData(sa.buffer.slice(0)).then(o => { r.buf = o; }).catch(o => { console.error("Failed to load burp: ", o); }), { ctx: e, masterNode: n, burpSnd: r }; })();
+    var ia = () => (() => { return { ctx: { currentTime: 0, suspend() { }, resume() { } }, masterNode: { gain: { value: 1 } }, burpSnd: null }; })();
     function aa(t, e = {}) { let n = new re, r = new Audio(t); r.crossOrigin = "anonymous", r.loop = !!e.loop, a.audio.ctx.createMediaElementSource(r).connect(a.audio.masterNode); function s() { a.debug.paused || a.app.isHidden() && !a.globalOpt.backgroundAudio || a.audio.ctx.resume(); } function i() { s(), r.play(); } return e.paused || i(), r.onended = () => n.trigger(), { play() { i(); }, seek(m) { r.currentTime = m; }, stop() { r.pause(), this.seek(0); }, set loop(m) { r.loop = m; }, get loop() { return r.loop; }, set paused(m) { m ? r.pause() : i(); }, get paused() { return r.paused; }, time() { return r.currentTime; }, duration() { return r.duration; }, set volume(m) { r.volume = Te(m, 0, 1); }, get volume() { return r.volume; }, set speed(m) { r.playbackRate = Math.max(m, 0); }, get speed() { return r.playbackRate; }, set detune(m) { }, get detune() { return 0; }, onEnd(m) { return n.add(m); }, then(m) { return this.onEnd(m); } }; }
     function ua(t, e = {}) { var _d, _f, _g, _h, _j, _l; if (typeof t == "string" && a.assets.music[t])
         return aa(a.assets.music[t], e); let n = a.audio.ctx, r = (_d = e.paused) !== null && _d !== void 0 ? _d : !1, o = n.createBufferSource(), s = new re, i = n.createGain(), m = n.createStereoPanner(), u = (_f = e.seek) !== null && _f !== void 0 ? _f : 0, c = 0, p = 0, b = !1; o.loop = !!e.loop, o.detune.value = (_g = e.detune) !== null && _g !== void 0 ? _g : 0, o.playbackRate.value = (_h = e.speed) !== null && _h !== void 0 ? _h : 1, o.connect(m), o.onended = () => { var _d, _f; d() >= ((_f = (_d = o.buffer) === null || _d === void 0 ? void 0 : _d.duration) !== null && _f !== void 0 ? _f : Number.POSITIVE_INFINITY) && s.trigger(); }, m.pan.value = (_j = e.pan) !== null && _j !== void 0 ? _j : 0, m.connect(i), i.connect(a.audio.masterNode), i.gain.value = (_l = e.volume) !== null && _l !== void 0 ? _l : 1; let l = g => { o.buffer = g.buf, r || (c = n.currentTime, o.start(0, u), b = !0); }, h = si(t); h instanceof ce && h.onLoad(l); let d = () => { if (!o.buffer)
@@ -1950,13 +2236,17 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         for (let l = b - 2; l > 0; l--)
             p.push(p[l]); return p; }; return { id: "sprite", width: 0, height: 0, frame: e.frame || 0, quad: e.quad || new q(0, 0, 1, 1), animSpeed: (_d = e.animSpeed) !== null && _d !== void 0 ? _d : 1, flipX: (_f = e.flipX) !== null && _f !== void 0 ? _f : !1, flipY: (_g = e.flipY) !== null && _g !== void 0 ? _g : !1, get sprite() { return t.toString(); }, set sprite(c) { let p = Kt(c); p && p.onLoad(b => m(this, b)); }, get animFrame() { if (!n || !r || o === null)
             return this.frame; let c = n.anims[r.name]; return typeof c == "number" ? c : c.from === void 0 || c.to === void 0 ? r.frameIndex : this.frame - Math.min(c.from, c.to); }, draw() { var _d, _f, _g; if (!n)
-            return; let c = n.frames[(_d = this.frame) !== null && _d !== void 0 ? _d : 0]; if (!c)
+            return; let c = n.frames[(_d = this._z.$frame.frame) !== null && _d !== void 0 ? _d : 0]; if (!c)
             throw new Error(`Frame not found: ${(_f = this.frame) !== null && _f !== void 0 ? _f : 0}`); if (n.slice9) {
             let { left: p, right: b, top: l, bottom: h } = n.slice9, d = n.tex.width * c.w, C = n.tex.height * c.h, g = this.width - p - b, y = this.height - l - h, O = p / d, A = b / d, R = 1 - O - A, V = l / C, x = h / C, w = 1 - V - x, S = [le(0, 0, O, V), le(O, 0, R, V), le(O + R, 0, A, V), le(0, V, O, w), le(O, V, R, w), le(O + R, V, A, w), le(0, V + w, O, x), le(O, V + w, R, x), le(O + R, V + w, A, x), le(0, 0, p, l), le(p, 0, g, l), le(p + g, 0, b, l), le(0, l, p, y), le(p, l, g, y), le(p + g, l, b, y), le(0, l + y, p, h), le(p, l + y, g, h), le(p + g, l + y, b, h)];
             for (let G = 0; G < 9; G++) {
                 let M = S[G], D = S[G + 9];
                 Vt(Object.assign(je(this), { pos: D.pos(), tex: n.tex, quad: c.scale(M), flipX: this.flipX, flipY: this.flipY, tiled: e.tiled, width: D.w, height: D.h }));
             }
+        }
+        else if (!e.tiled) {
+            let z = this._z, p = z.$quad.quad || Z_Q;
+            Z_t2(n.tex, c.x + c.w * p.x, c.y + c.h * p.y, c.w * p.w, c.h * p.h, z.$width.width, z.$height.height, (z.$flipX.flipX ? 1 : 0) | (z.$flipY.flipY ? 2 : 0), void 0, void 0, void 0, z.$anchor.anchor, z.$color.color, z.$opacity.opacity, void 0, z.$shader.shader, void 0, z.$uniform.uniform);
         }
         else
             Vt(Object.assign(je(this), { tex: n.tex, quad: c.scale((_g = this.quad) !== null && _g !== void 0 ? _g : new q(0, 0, 1, 1)), flipX: this.flipX, flipY: this.flipY, tiled: e.tiled, width: this.width, height: this.height })); }, add() { let c = Kt(t); c ? c.onLoad(p => m(this, p)) : Nt(() => m(this, Kt(t).data)); }, update() { if (!n || !r || o === null)
@@ -1992,7 +2282,12 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         } let b = n.anims[c]; if (b === void 0)
             throw new Error(`Anim not found: ${c}`); r && this.stop(), r = typeof b == "number" ? { name: c, timer: 0, loop: !1, pingpong: !1, speed: 0, frameIndex: 0, onEnd: () => { } } : { name: c, timer: 0, loop: (_f = (_d = p.loop) !== null && _d !== void 0 ? _d : b.loop) !== null && _f !== void 0 ? _f : !1, pingpong: (_h = (_g = p.pingpong) !== null && _g !== void 0 ? _g : b.pingpong) !== null && _h !== void 0 ? _h : !1, speed: (_l = (_j = p.speed) !== null && _j !== void 0 ? _j : b.speed) !== null && _l !== void 0 ? _l : 10, frameIndex: 0, onEnd: (_m = p.onEnd) !== null && _m !== void 0 ? _m : (() => { }) }, o = typeof b == "number" ? null : 1, this.frame = typeof b == "number" ? b : b.frames[0], this.trigger("animStart", c); }, stop() { if (!r)
             return; let c = r.name; r = null, this.trigger("animEnd", c); }, numFrames() { var _d; return (_d = n === null || n === void 0 ? void 0 : n.frames.length) !== null && _d !== void 0 ? _d : 0; }, getCurAnim() { return r; }, curAnim() { return r === null || r === void 0 ? void 0 : r.name; }, getAnim(c) { var _d; return (_d = n === null || n === void 0 ? void 0 : n.anims[c]) !== null && _d !== void 0 ? _d : null; }, hasAnim(c) { return !!this.getAnim(c); }, onAnimEnd(c) { return this.on("animEnd", c); }, onAnimStart(c) { return this.on("animStart", c); }, renderArea() { return new W(v(0), this.width, this.height); }, inspect() { return typeof t == "string" ? `sprite: "${t}"` : null; } }; }
-    function xa(t, e = {}) { var _d, _f; function n(o) { var _d, _f; let s = Ue(Object.assign(je(o), { text: o.text + "", size: o.textSize, font: o.font, width: e.width && o.width, align: o.align, letterSpacing: o.letterSpacing, lineSpacing: o.lineSpacing, transform: o.textTransform, styles: o.textStyles, indentAll: e.indentAll })); return e.width || (o.width = s.width / (((_d = o.scale) === null || _d === void 0 ? void 0 : _d.x) || 1)), o.height = s.height / (((_f = o.scale) === null || _f === void 0 ? void 0 : _f.y) || 1), s; } let r = { id: "text", set text(o) { t = o, n(this), this.renderedText = $n(t).text; }, get text() { return t; }, textSize: (_d = e.size) !== null && _d !== void 0 ? _d : 36, font: e.font, width: (_f = e.width) !== null && _f !== void 0 ? _f : 0, height: 0, align: e.align, lineSpacing: e.lineSpacing, letterSpacing: e.letterSpacing, textTransform: e.transform, textStyles: e.styles, renderedText: t ? $n(t).text : "", add() { Nt(() => n(this)); }, draw() { He(n(this)); }, renderArea() { return new W(v(0), this.width, this.height); } }; return n(r), r; }
+    function xa(t, e = {}) { var _d, _f; let i = null, m = null; function n(o) { var _d, _f; let s = i, z = o._z; if (s && z && Z_k(m, z, e, s)) {
+        let u = z.$scale.scale;
+        return e.width || (z.$width.width = s.width / ((u === null || u === void 0 ? void 0 : u.x) || 1)), z.$height.height = s.height / ((u === null || u === void 0 ? void 0 : u.y) || 1), s;
+    } {
+        m = Z_n2(o, e), s = Ue(Object.assign(je(o), { text: o.text + "", size: o.textSize, font: o.font, width: e.width && o.width, align: o.align, letterSpacing: o.letterSpacing, lineSpacing: o.lineSpacing, transform: o.textTransform, styles: o.textStyles, indentAll: e.indentAll })), i = m && s.chars.length ? s : null;
+    } return e.width || (o.width = s.width / (((_d = o.scale) === null || _d === void 0 ? void 0 : _d.x) || 1)), o.height = s.height / (((_f = o.scale) === null || _f === void 0 ? void 0 : _f.y) || 1), s; } let r = { id: "text", set text(o) { t = o, n(this), this.renderedText = $n(t).text; }, get text() { return t; }, textSize: (_d = e.size) !== null && _d !== void 0 ? _d : 36, font: e.font, width: (_f = e.width) !== null && _f !== void 0 ? _f : 0, height: 0, align: e.align, lineSpacing: e.lineSpacing, letterSpacing: e.letterSpacing, textTransform: e.transform, textStyles: e.styles, renderedText: t ? $n(t).text : "", add() { Nt(() => n(this)); }, draw() { He(n(this)); }, renderArea() { return new W(v(0), this.width, this.height); } }; return n(r), r; }
     function va(t, e) { return { id: "rect", width: t, height: e, draw() { it(Object.assign(je(this), { width: this.width, height: this.height })); }, renderArea() { return new W(v(0), this.width, this.height); }, inspect() { return `uvquad: (${Math.ceil(this.width)}w, ${Math.ceil(this.height)})h`; } }; }
     function wa(t = {}) { var _d, _f; let e = null, n = null, r = null, o = null; return { id: "agent", require: ["pos", "tile"], agentSpeed: (_d = t.speed) !== null && _d !== void 0 ? _d : 100, allowDiagonals: (_f = t.allowDiagonals) !== null && _f !== void 0 ? _f : !0, getDistanceToTarget() { return e ? this.pos.dist(e) : 0; }, getNextLocation() { return n && r ? n[r] : null; }, getPath() { return n ? n.slice() : null; }, getTarget() { return e; }, isNavigationFinished() { return n ? r === null : !0; }, isTargetReachable() { return n !== null; }, isTargetReached() { return e ? this.pos.eq(e) : !0; }, setTarget(s) { e = s, n = this.getLevel().getPath(this.pos, e, { allowDiagonals: this.allowDiagonals }), r = n ? 0 : null, n && r !== null ? (o || (o = this.getLevel().onNavigationMapChanged(() => { e && n && r !== null && (n = this.getLevel().getPath(this.pos, e, { allowDiagonals: this.allowDiagonals }), n ? (r = 0, this.trigger("navigationNext", this, n[r])) : (r = null, this.trigger("navigationEnded", this))); }), this.onDestroy(() => o === null || o === void 0 ? void 0 : o.cancel())), this.trigger("navigationStarted", this), this.trigger("navigationNext", this, n[r])) : this.trigger("navigationEnded", this); }, update() { if (e && n && r !== null) {
             if (this.pos.sdist(n[r]) < 2)
@@ -2230,14 +2525,15 @@ vec4 frag(vec2 pos, vec2 uv, vec4 color, sampler2D tex) {
         s.push(`width: ${F}px`), s.push(`height: ${N}px`);
     }
     else
-        s.push("width: 100%"), s.push("height: 100%"); t.crisp && (s.push("image-rendering: pixelated"), s.push("image-rendering: crisp-edges")), n.style.cssText = s.join(";"); let i = t.pixelDensity || 1; a.pixelDensity = i, n.width *= i, n.height *= i, n.tabIndex = 0; let m = document.createElement("canvas"); m.width = 256, m.height = 256, a.fontCacheCanvas = m; let u = m.getContext("2d", { willReadFrequently: !0 }); a.fontCacheC2d = u; let c = Rs({ canvas: n, touchToMouse: t.touchToMouse, gamepads: t.gamepads, pixelDensity: t.pixelDensity, maxFPS: t.maxFPS, buttons: t.buttons }); a.app = c; let p = [], b = c.canvas.getContext("webgl", { antialias: !0, depth: !0, stencil: !0, alpha: !0, preserveDrawingBuffer: !0 }); if (!b)
-        throw new Error("WebGL not supported"); let l = b, h = ci(l, { texFilter: t.texFilter }), d = vi(t, h); a.gfx = d; let C = ia(); a.audio = C; let g = Ws(h, (_h = t.spriteAtlasPadding) !== null && _h !== void 0 ? _h : 0); a.assets = g; let y = ta(); a.game = y, y.root.use(gn()); function O(F, N) { let z = new st(h, F, N); return { clear: () => z.clear(), free: () => z.free(), toDataURL: () => z.toDataURL(), toImageData: () => z.toImageData(), width: z.width, height: z.height, draw: oe => { Ce(), z.bind(), oe(), Ce(), z.unbind(); }, get fb() { return z; } }; } function A() { l.clear(l.COLOR_BUFFER_BIT), d.frameBuffer.bind(), l.clear(l.COLOR_BUFFER_BIT), d.bgColor || qe(() => { it({ width: ie(), height: ue(), quad: new q(0, 0, ie() / 64, ue() / 64), tex: d.bgTex, fixed: !0 }); }), d.renderer.numDraws = 0, d.fixed = !1, d.transformStack.length = 0, d.transform = new fe; } function R(F, N) { d.postShader = F, d.postShaderUniform = N !== null && N !== void 0 ? N : null; } function V() { Ce(), d.lastDrawCalls = d.renderer.numDraws, d.frameBuffer.unbind(), l.viewport(0, 0, l.drawingBufferWidth, l.drawingBufferHeight); let F = d.width, N = d.height; d.width = l.drawingBufferWidth / i, d.height = l.drawingBufferHeight / i, Vt({ flipY: !0, tex: d.frameBuffer.tex, pos: new E(d.viewport.x, d.viewport.y), width: d.viewport.width, height: d.viewport.height, shader: d.postShader, uniform: typeof d.postShaderUniform == "function" ? d.postShaderUniform() : d.postShaderUniform, fixed: !0 }), Ce(), d.width = F, d.height = N; } let x = !1, w = { inspect: !1, set timeScale(F) { a.app.state.timeScale = F; }, get timeScale() { return a.app.state.timeScale; }, showLog: !0, fps: () => c.fps(), numFrames: () => c.numFrames(), stepFrame: Gt, drawCalls: () => d.lastDrawCalls, clearLog: () => y.logs = [], log: (...F) => { var _d; let N = (_d = t.logMax) !== null && _d !== void 0 ? _d : 8, z = F.length > 1 ? F.concat(" ").join(" ") : F[0]; y.logs.unshift({ msg: z, time: c.time() }), y.logs.length > N && (y.logs = y.logs.slice(0, N)); }, error: F => w.log(new Error(F.toString ? F.toString() : F)), curRecording: null, numObjects: () => _("*", { recursive: !0 }).length, get paused() { return x; }, set paused(F) { x = F, F ? C.ctx.suspend() : C.ctx.resume(); } }; a.debug = w; function S(F, N) { try {
+        s.push("width: 100%"), s.push("height: 100%"); t.crisp && (s.push("image-rendering: pixelated"), s.push("image-rendering: crisp-edges")), n.style.cssText = s.join(";"); let i = t.pixelDensity || 1; a.pixelDensity = i, n.width *= i, n.height *= i, n.tabIndex = 0; let m = document.createElement("canvas"); m.width = 256, m.height = 256, a.fontCacheCanvas = m; let u = m.getContext("2d", { willReadFrequently: !0 }); a.fontCacheC2d = u; let c = Rs({ canvas: n, touchToMouse: t.touchToMouse, gamepads: t.gamepads, pixelDensity: t.pixelDensity, maxFPS: t.maxFPS, buttons: t.buttons }); a.app = c; let p = [], b = c.canvas.getContext("webgl", { antialias: !1, depth: !1, stencil: !1, alpha: !1, preserveDrawingBuffer: !1 }); if (!b)
+        throw new Error("WebGL not supported"); let l = b, h = ci(l, { texFilter: t.texFilter }), d = vi(t, h); a.gfx = d; let C = ia(); a.audio = C; let g = Ws(h, (_h = t.spriteAtlasPadding) !== null && _h !== void 0 ? _h : 0); a.assets = g; let y = ta(); a.game = y, y.root.use(gn()); function O(F, N) { let z = new st(h, F, N); return { clear: () => z.clear(), free: () => z.free(), toDataURL: () => z.toDataURL(), toImageData: () => z.toImageData(), width: z.width, height: z.height, draw: oe => { Ce(), z.bind(), oe(), Ce(), z.unbind(); }, get fb() { return z; } }; } function A() { l.clear(l.COLOR_BUFFER_BIT), d.direct = !d.postShader, d.direct ? (l.viewport(0, 0, l.drawingBufferWidth, l.drawingBufferHeight)) : (d.frameBuffer.bind(), l.clear(l.COLOR_BUFFER_BIT)), d.bgColor || qe(() => { it({ width: ie(), height: ue(), quad: new q(0, 0, ie() / 64, ue() / 64), tex: d.bgTex, fixed: !0 }); }), d.renderer.numDraws = 0, d.fixed = !1, d.transformStack.length = 0, d.transform = new fe; } function R(F, N) { d.postShader = F, d.postShaderUniform = N !== null && N !== void 0 ? N : null; } function V() { Ce(), d.lastDrawCalls = d.renderer.numDraws; if (d.direct)
+        return; d.frameBuffer.unbind(), l.viewport(0, 0, l.drawingBufferWidth, l.drawingBufferHeight); let F = d.width, N = d.height; d.width = l.drawingBufferWidth / i, d.height = l.drawingBufferHeight / i, Vt({ flipY: !0, tex: d.frameBuffer.tex, pos: new E(d.viewport.x, d.viewport.y), width: d.viewport.width, height: d.viewport.height, shader: d.postShader, uniform: typeof d.postShaderUniform == "function" ? d.postShaderUniform() : d.postShaderUniform, fixed: !0 }), Ce(), d.width = F, d.height = N; } let x = !1, w = { inspect: !1, set timeScale(F) { a.app.state.timeScale = F; }, get timeScale() { return a.app.state.timeScale; }, showLog: !0, fps: () => c.fps(), numFrames: () => c.numFrames(), stepFrame: Gt, drawCalls: () => d.lastDrawCalls, clearLog: () => y.logs = [], log: (...F) => { var _d; let N = (_d = t.logMax) !== null && _d !== void 0 ? _d : 8, z = F.length > 1 ? F.concat(" ").join(" ") : F[0]; y.logs.unshift({ msg: z, time: c.time() }), y.logs.length > N && (y.logs = y.logs.slice(0, N)); }, error: F => w.log(new Error(F.toString ? F.toString() : F)), curRecording: null, numObjects: () => _("*", { recursive: !0 }).length, get paused() { return x; }, set paused(F) { x = F, F ? C.ctx.suspend() : C.ctx.resume(); } }; a.debug = w; function S(F, N) { try {
         return JSON.parse(window.localStorage[F]);
     }
     catch (_d) {
         return N ? (G(F, N), N) : null;
     } } function G(F, N) { window.localStorage[F] = JSON.stringify(N); } function M(F, ...N) { let z = F($e), oe; typeof z == "function" ? oe = z(...N)($e) : oe = z; for (let ye in oe)
-        $e[ye] = oe[ye], t.global !== !1 && (window[ye] = oe[ye]); return $e; } function D(F) { let N = c.canvas.captureStream(F), z = C.ctx.createMediaStreamDestination(); C.masterNode.connect(z); let oe = new MediaRecorder(N), ye = []; return oe.ondataavailable = Q => { Q.data.size > 0 && ye.push(Q.data); }, oe.onerror = () => { C.masterNode.disconnect(z), N.getTracks().forEach(Q => Q.stop()); }, oe.start(), { resume() { oe.resume(); }, pause() { oe.pause(); }, stop() { return oe.stop(), C.masterNode.disconnect(z), N.getTracks().forEach(Q => Q.stop()), new Promise(Q => { oe.onstop = () => { Q(new Blob(ye, { type: "video/mp4" })); }; }); }, download(Q = "kaboom.mp4") { this.stop().then(ve => Dr(Q, ve)); } }; } function L() { return document.activeElement === c.canvas; } let U = y.root.add.bind(y.root), H = y.root.readd.bind(y.root), Y = y.root.removeAll.bind(y.root), _ = y.root.get.bind(y.root), K = y.root.wait.bind(y.root), J = y.root.loop.bind(y.root), $ = y.root.query.bind(y.root), Z = y.root.tween.bind(y.root), Ee = Ot(null, $a), k = Ot(null, Ya); a.kaSprite = Ee, a.boomSprite = k; function gt() { y.root.fixedUpdate(); } function Gt() { y.root.update(); } class Ht {
+        $e[ye] = oe[ye], t.global !== !1 && (window[ye] = oe[ye]); return $e; } function D(F) { let N = c.canvas.captureStream(F), z = C.ctx.createMediaStreamDestination(); C.masterNode.connect(z); let oe = new MediaRecorder(N), ye = []; return oe.ondataavailable = Q => { Q.data.size > 0 && ye.push(Q.data); }, oe.onerror = () => { C.masterNode.disconnect(z), N.getTracks().forEach(Q => Q.stop()); }, oe.start(), { resume() { oe.resume(); }, pause() { oe.pause(); }, stop() { return oe.stop(), C.masterNode.disconnect(z), N.getTracks().forEach(Q => Q.stop()), new Promise(Q => { oe.onstop = () => { Q(new Blob(ye, { type: "video/mp4" })); }; }); }, download(Q = "kaboom.mp4") { this.stop().then(ve => Dr(Q, ve)); } }; } function L() { return document.activeElement === c.canvas; } let U = y.root.add.bind(y.root), H = y.root.readd.bind(y.root), Y = y.root.removeAll.bind(y.root), _ = y.root.get.bind(y.root), K = y.root.wait.bind(y.root), J = y.root.loop.bind(y.root), $ = y.root.query.bind(y.root), Z = y.root.tween.bind(y.root), Ee = Ot(null, $a), k = Ot(null, Ya); a.kaSprite = Ee, a.boomSprite = k; function gt() { Z_F && y.root.fixedUpdate(); } function Gt() { y.root.update(); } class Ht {
         constructor(N, z, oe, ye, Q = !1) {
             this.resolved = !1;
             this.source = N, this.target = z, this.normal = oe, this.distance = ye, this.resolved = Q;

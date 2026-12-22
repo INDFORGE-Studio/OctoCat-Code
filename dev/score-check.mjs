@@ -103,7 +103,7 @@ await page.waitForTimeout(3500);
 check((await page.locator(".octo-credits-btn").count()) === 0, "on est dans le générique (plus d'accueil)");
 await page.screenshot({ path: path.join(OUT, "credits-replay.desktop.png") });
 await page.keyboard.press("Enter"); // passe à « FIN », puis retour à l'accueil
-await page.waitForTimeout(9500);
+await page.waitForSelector(".octo-credits-btn", { timeout: 90000 }).catch(() => {}); // le décollage dure 12,4 s de temps de jeu après « FIN », bien plus sur une machine lente
 check((await page.locator(".octo-credits-btn").count()) === 1, "retour à l'accueil après le générique, bouton toujours là");
 check(!(await page.evaluate(() => JSON.parse(localStorage.getItem("octocat-code:v1") || "{}").creditsPending)), "le générique revu ne se relance pas tout seul");
 await page.close();

@@ -638,12 +638,43 @@
       go.type = "button";
       go.addEventListener("click", function () {
         show(dialog, false);
-        if (def.comingSoon) hooks.menu(); else { show(panel, true); editor.focus(); }
+        if (def.comingSoon) hooks.menu(); else { show(panel, true); if (coarse) showBlank(); else editor.focus(); } // au doigt : le curseur ferait surgir le clavier par-dessus le jeu
         if (then) then();
       });
       foot.appendChild(go); card.appendChild(foot);
       show(dialog, true);
       go.focus();
+    }
+
+    /** Amène à l'écran la ligne à compléter (sur un téléphone, l'éditeur ne montre que quelques lignes) ; `select` : le ??? est sélectionné, la frappe le remplace. */
+    function showBlank(select) {
+      var m = /^(?!\s*(?:#|\/\/)).*?\?\?\?/m.exec(editor.value); // les ??? des commentaires ne comptent pas
+      if (!m) return;
+      var end = m.index + m[0].length, copy = editor.cloneNode(false); // une copie invisible, arrêtée au ???, donne sa hauteur (les longues lignes passent à la ligne)
+      if (select) editor.setSelectionRange(end - 3, end);
+      copy.value = editor.value.slice(0, end);
+      copy.style.cssText = "position:absolute;visibility:hidden;height:0;min-height:0;width:" + editor.offsetWidth + "px";
+      panel.appendChild(copy); editor.scrollTop = copy.scrollHeight - editor.clientHeight; copy.remove();
+    }
+
+    // Écran tactile : pendant la frappe, le clavier du téléphone mange la moitié de l'écran ou plus. Le panneau occupe alors toute la place restante, avec
+    // l'essentiel (mission s'il y a la place, code, ⚡ Compiler). Selon le navigateur, le clavier rétrécit la fenêtre ou la recouvre : visualViewport dit ce qui reste visible.
+    var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches), vv = window.visualViewport, tallest = {};
+    function fitKeyboard() {
+      var w = window.innerWidth, h = vv ? vv.height : window.innerHeight;
+      tallest[w] = Math.max(tallest[w] || 0, h);
+      var typing = document.activeElement === editor && h < tallest[w] * 0.8, opened = typing && !panel.classList.contains("is-typing");
+      panel.classList.toggle("is-typing", typing); panel.classList.toggle("is-tight", typing && h < 260);
+      panel.style.top = typing ? (vv ? vv.offsetTop : 0) + "px" : ""; panel.style.height = typing ? h + "px" : "";
+      if (opened && editor.value === (def && def.starter)) showBlank(true); // rien d'écrit encore : prêt à remplacer le ???
+    }
+    if (coarse) {
+      window.setTimeout(fitKeyboard, 2500); // retient la hauteur sans clavier ; pas pendant le démarrage, où mesurer la page coûte cher
+      window.addEventListener("resize", fitKeyboard);
+      if (vv) { vv.addEventListener("resize", fitKeyboard); vv.addEventListener("scroll", fitKeyboard); }
+      editor.addEventListener("focus", fitKeyboard); editor.addEventListener("blur", fitKeyboard);
+      bCompile.addEventListener("mousedown", function (e) { e.preventDefault(); }); // sans cela le clavier se ferme avant le clic, le bouton bouge et le toucher tombe à côté
+      bCompile.addEventListener("click", function () { editor.blur(); }); // le clavier se range : on voit la réponse et l'animation
     }
 
     function setBusy(b) { bCompile.disabled = b; bReset.disabled = b; }
@@ -737,19 +768,26 @@
 
   /* ---------- Jeu : KAPLAY plein écran + scènes ---------- */
 
-  /** Dessine plusieurs sprites en n'envoyant l'atlas à la carte graphique qu'UNE fois. À chaque sprite, KAPLAY renvoie tout son atlas (2048 × 2048 = 16 Mo) :
-   *  avec ~150 sprites, un vieux téléphone y passait plusieurs secondes. (`_k` : l'intérieur de KAPLAY, version épinglée dans vendor/ ; absent = comportement d'origine.) */
-  function drawTogether(k, draw) {
-    var packer = k._k && k._k.assets && k._k.assets.packer;
-    if (!packer || !packer.add || !packer.c2d || !packer.textures) { draw(k); return; }
-    var add = packer.add, clear = packer.c2d.clearRect, page = null;
-    function send() { if (!page) return; delete page.update; page.update(packer.canvas); page = null; }
-    packer.add = function (img) {
-      if (!page) { page = packer.textures[packer.textures.length - 1]; page.update = function () {}; }
-      return add.call(packer, img);
-    };
-    packer.c2d.clearRect = function () { send(); return clear.apply(packer.c2d, arguments); }; // page pleine : KAPLAY l'efface pour en ouvrir une autre
-    try { draw(k); } finally { delete packer.add; delete packer.c2d.clearRect; send(); }
+  /* Téléphone ou tablette tenu droit : le jeu se joue couché, on invite à tourner l'appareil. */
+  var UPRIGHT = window.matchMedia ? window.matchMedia("(orientation: portrait) and (max-width: 1100px) and (pointer: coarse)") : { matches: false }; // la même règle que .octo-rotate dans octocat.css
+  var STAY_KEY = "octocat-code:droit", stayUp = false; // « Jouer quand même » : retenu jusqu'à la fermeture de l'onglet
+  try { stayUp = window.sessionStorage.getItem(STAY_KEY) === "1"; } catch { /* stockage indisponible */ }
+  function isUpright() { return !stayUp && UPRIGHT.matches; } // l'invite est à l'écran
+
+  function createRotate(host, onStay) {
+    var rotate = el("div", "octo-rotate" + (stayUp ? " is-off" : ""));
+    rotate.appendChild(el("p", "octo-rotate__icon", "↻"));
+    rotate.appendChild(el("p", "octo-rotate__text", "TOURNE TON APPAREIL"));
+    rotate.appendChild(el("p", "octo-rotate__sub", "Le jeu se joue en mode paysage."));
+    var stay = el("button", "octo-rotate__stay", "Jouer quand même");
+    stay.type = "button";
+    stay.addEventListener("click", function () {
+      stayUp = true; rotate.classList.add("is-off");
+      try { window.sessionStorage.setItem(STAY_KEY, "1"); } catch { /* ignoré */ }
+      onStay();
+    });
+    rotate.appendChild(stay);
+    host.appendChild(rotate);
   }
 
   function startGame(host) {
@@ -763,17 +801,6 @@
     canvas.setAttribute("aria-label", "OctoCat-Code : un jeu d'aventure pour apprendre à programmer");
     var stage = el("div", "octo-stage");
     stage.appendChild(canvas); host.appendChild(stage);
-    // téléphone en portrait : le jeu se joue en paysage
-    var rotate = el("div", "octo-rotate");
-    rotate.appendChild(el("p", "octo-rotate__icon", "↻"));
-    rotate.appendChild(el("p", "octo-rotate__text", "TOURNE TON APPAREIL"));
-    rotate.appendChild(el("p", "octo-rotate__sub", "Le jeu se joue en mode paysage."));
-    var stay = el("button", "octo-rotate__stay", "Jouer quand même");
-    stay.type = "button";
-    stay.addEventListener("click", function () { rotate.classList.add("is-off"); });
-    rotate.appendChild(stay);
-    host.appendChild(rotate);
-
     // Hauteur logique selon le format de la fenêtre : le monde (600 de large) tient toujours en entier.
     var dpr = window.devicePixelRatio || 1;
     var aspect = window.innerWidth / window.innerHeight;
@@ -788,19 +815,10 @@
     canvas.style.width = "100%"; canvas.style.height = "100%";
     var rawShake = k.shake; // « secousses de l'écran » : réglable dans le menu ⚙
     k.shake = function (n) { if (!window.OctoSettings || window.OctoSettings.get("shake")) rawShake.call(k, n); };
-    // Démarrage rapide : on ne dessine d'abord que ce que l'accueil montre (sur un téléphone, tout dessiner prenait plusieurs secondes d'écran vide).
-    // Le reste est dessiné en arrière-plan, un paquet à la fois, une fois l'accueil affiché ; `drawAll` finit le travail d'un coup avant toute autre scène.
-    var S = window.OctoSprites, prog = window.OctoProgress, skin0 = prog ? prog.skin() : 0, world0 = prog && prog.world ? prog.world() : 0;
-    var others = [0, 1, 2, 3, 4].filter(function (n) { return n !== skin0; });
-    drawTogether(k, function () { S.registerAll(k, skin0); S.registerRunHome(k, [skin0]); S.registerHouse(k); if (world0 > 0) S.registerWorlds(k); });
-    var toDraw = [S.registerRunRest, S.registerCity, S.registerWorlds, S.registerSpace, S.registerGrangeInside]; // S.registerWorlds : décors des mondes 2 (Python) et 3 (JavaScript)
-    others.forEach(function (n) { toDraw.push(function (kk) { S.registerSkins(kk, [n]); S.registerLaita(kk, [n]); }); });
-    if (world0 > 0) toDraw.splice(toDraw.indexOf(S.registerWorlds), 1); // l'accueil a déjà le décor de ce monde
-    function drawAll() { if (toDraw.length) drawTogether(k, function () { while (toDraw.length) toDraw.shift()(k); }); }
-    function drawLater() { if (!toDraw.length) return; drawTogether(k, toDraw.shift()); window.setTimeout(drawLater, 60); }
+    window.OctoSprites.load(k);
     // apparences : « octo » et « laita » deviennent « octo-sN » / « laita-sN » selon le tour (N = 0 à 4), lu au moment où l'objet est créé ;
     // le monde en cours (un langage = un monde) change le décor : « sky » devient « sky-w1 » (Python) ou « sky-w2 » (JavaScript)
-    var rawSprite = k.sprite, skinMemo = null, worldMemo = null, worldNames = window.OctoSprites.worldSprites || {};
+    var rawSprite = k.sprite, skinMemo = null, worldMemo = null, worldNames = window.OctoSprites.worldSprites;
     document.addEventListener("octo:progress", function () { skinMemo = null; worldMemo = null; });
     k.sprite = function (name, opt) {
       if (name === "octo" || name === "laita") {
@@ -812,7 +830,6 @@
       }
       return rawSprite.call(k, name, opt);
     };
-    if (window.OctoLogo) window.OctoLogo.register(k); // lettres du logo de l'accueil
     var applyFx = window.OctoFX ? window.OctoFX.install(k) : function () {}; // post-traitement (halo, étalonnage)
     var helpers = {
       wait: function (s) { return wait(k, s); },
@@ -843,7 +860,13 @@
       if (!document.hidden && s !== "none" && s !== "running") window.setTimeout(function () { if (m.ready && !m.ready()) armAudio(); }, 300);
     });
 
-    var started = false;
+    /** L'écran d'attente s'en va quand la première scène est vraiment dessinée (deux images après sa construction), pas avant : sinon l'écran reste vide pendant ce temps. */
+    var revealed = false;
+    function reveal() {
+      if (revealed) return;
+      revealed = true;
+      window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { var splash = document.querySelector(".octo-boot"); if (splash) splash.remove(); }); });
+    }
     var P = window.OctoProgress, cur = { name: null, def: null, ctrl: null }, busy = false;
     var homeUrl = host.getAttribute("data-home"), forcedStart = host.getAttribute("data-start"); // page 404 : scène imposée, retour au jeu par une vraie adresse
     if (/[?&]unlock=all\b/.test(window.location.search)) P.unlockAll();
@@ -857,8 +880,6 @@
       if (m && !P.isUnlocked(parseInt(m[1], 10))) { name = "hub"; target = "hub"; m = null; }
       else if (m && levels[m[1]] && levels[m[1]].run && !(opts && opts.skip)) target = "run" + m[1];
       busy = false;
-      if (started || target !== "hub") drawAll(); else window.setTimeout(drawLater, 500); // l'accueil d'abord, le reste des dessins ensuite
-      if (!started) { started = true; var splash = document.querySelector(".octo-boot"); if (splash) splash.remove(); }
       document.documentElement.setAttribute("data-octo-scene", name); // le menu ⚙ s'en sert (bouton « Accueil » seulement hors de l'accueil)
       if (name !== "notfound") { try { window.history.replaceState(null, "", name === "hub" ? window.location.pathname : "#" + name); } catch { /* ignoré */ } }
       k.go(target);
@@ -920,7 +941,7 @@
 
     /** Trajet au clavier (plateformes / beat'em up) avant l'énigme du niveau. */
     function enterRun(def) {
-      leave();
+      reveal(); leave();
       cur.name = "run" + def.id; cur.def = null;
       ui.hide();
       var world = window.OctoWorlds && P.world ? P.world() : 0; // un langage = un monde : le trajet (et son titre) change avec lui
@@ -941,7 +962,8 @@
     }
 
     function enter(name, def, isLevel) {
-      leave();
+      reveal(); leave();
+      if (name === "hub") { try { window.localStorage.setItem("octocat-code:boot", String(P.world ? P.world() : 0)); } catch { /* ignoré */ } } // l'image d'attente de la prochaine visite : celle de ce monde
       cur.name = name; cur.def = def; cur.ctrl = null;
       if (music().setWorld) music().setWorld(P.world ? P.world() : 0);
       music().setMood(isLevel && def.mood != null ? def.mood : 0);
@@ -971,11 +993,12 @@
     host.style.setProperty("--octo-aspect", (W / H).toFixed(4));
     // Tactile : le clavier virtuel ou les barres du navigateur qui apparaissent changent la hauteur de la fenêtre. Ce n'est pas un vrai
     // changement de format : pas de rechargement pendant la frappe (le code tapé serait perdu) et seuil large (seule une rotation compte).
-    var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches), startW = window.innerWidth;
     function relayout() {
-      if (document.fullscreenElement) return;
+      if (document.fullscreenElement || isUpright()) return; // tenu droit un instant : l'invite cache le jeu, qui attend ; couché à nouveau, il reprend là où il en était
       var ae = document.activeElement;
       if (ae && /^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName)) return; // le clavier est ouvert : on recompose à la fermeture (focusout)
+      if (coarse && window.innerWidth === startW) return; // seule la hauteur a changé : c'est le clavier ou les barres du navigateur, jamais une rotation
       if (Math.abs(window.innerWidth / window.innerHeight / aspect - 1) > (coarse ? 0.25 : 0.06)) window.location.reload();
     }
     window.addEventListener("resize", function () { window.clearTimeout(timer); timer = window.setTimeout(relayout, 400); });
@@ -1012,7 +1035,7 @@
     });
 
     host.__kaplay = k;
-    return { k: k, goTo: goTo };
+    return { k: k, goTo: goTo, relayout: relayout };
   }
 
   function mountGame(host) {
@@ -1020,7 +1043,26 @@
     host.__octo = true;
     host.classList.add("octo-hero");
     host.innerHTML = "";
-    if (startGame(host)) mounted.push(host);
+    var game = null, timer = null, boot = document.querySelector(".octo-boot");
+    function start() {
+      if (game) return;
+      window.removeEventListener("resize", turned); window.removeEventListener("orientationchange", turned);
+      game = startGame(host);
+      if (game) mounted.push(host);
+    }
+    // Tenu droit : rien ne sert de construire le jeu maintenant, il faudrait tout refaire une fois l'écran tourné (le plus long sur un vieux téléphone).
+    function turned() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(function () { if (!isUpright()) begin(); }, 150); // la fenêtre a pris sa forme définitive
+    }
+    function begin() {
+      if (boot) boot.style.display = "";
+      window.requestAnimationFrame(function () { window.setTimeout(start, 0); }); // l'image d'attente d'abord, la construction ensuite
+    }
+    createRotate(host, function () { if (game) game.relayout(); else begin(); });
+    if (!isUpright()) { start(); return; }
+    if (boot) boot.style.display = "none";
+    window.addEventListener("resize", turned); window.addEventListener("orientationchange", turned);
   }
 
   var api = {
@@ -1033,6 +1075,7 @@
     mount: function () {
       Array.prototype.forEach.call(document.querySelectorAll(".octo-scene[data-fullscreen]"), mountGame);
     },
+    isUpright: isUpright,
     get levels() { return levels; },
     get mounted() { return mounted; }
   };
