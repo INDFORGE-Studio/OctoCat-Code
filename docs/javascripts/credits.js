@@ -13,9 +13,11 @@
   function script(P) {
     var out = [
       ["title", "OCTOCAT-CODE"], ["sub", "APPRENDS A CODER EN T'AMUSANT"], ["gap"],
+      ["head", "UNE COMMANDE TOP SECRETE DU"], ["name", "PERE NOEL"], ["small", "SON TRAINEAU ETAIT PLEIN, SES LUTINS DEBORDES..."], ["small", "ALORS IL A APPELE UN RENFORT !"], ["gap"],
       ["head", "UN JEU DE"], ["name", "INDFORGE STUDIO"], ["gap"],
-      ["head", "IDEE, DIRECTION ET TESTS"], ["name", "MARIUS_FR"], ["gap"],
-      ["head", "MERCI AUX BETA-TESTEURS"], ["name", "LIAM"], ["name", "ELIAS"], ["name", "IZIA"], ["name", "LA TEAM FISTILAND"], ["gap"],
+      ["head", "IDEE, DIRECTION ET TESTS"], ["name", "MARIUS_FR"], ["small", "LUTIN EN CHEF, SUR ORDRE DU PERE NOEL"], ["gap"],
+      ["head", "MERCI AUX BETA-TESTEURS"], ["name", "LIAM"], ["name", "ELIAS"], ["name", "IZIA"], ["small", "AKA MES 3 PETITS MONSTRES PREFERES"],
+      ["name", "CELINE"], ["small", "AKA WONDER BELLE-SOEUR"], ["name", "PIERRICK"], ["small", "AKA PEPE"], ["name", "LA TEAM FISTILAND"], ["gap"],
       ["head", "CODE, PIXEL ART ET MUSIQUE"], ["name", "FABRIQUES PAR ORDINATEUR"], ["name", "AVEC CLAUDE, D'ANTHROPIC"],
       ["small", "AUCUNE IMAGE, AUCUN FICHIER DE SON :"], ["small", "TOUT EST DESSINE ET JOUE PAR DU CODE"], ["gap"],
       ["head", "LES HEROS"],
@@ -50,7 +52,8 @@
       ["small", "SANS OUBLIER LAITA, LEUR CHIENNE ADOREE"], ["small", "(ET UN GROS OS POUR ELLE !)"],
       ["small", "JOYEUX NOEL 2026 !"],
       ["small", "ET VA VISITER LA GRANGE, SUR L'ACCUEIL !"], ["gap"],
-      ["head", "MERCI A TOI !"], ["name", "TU AS CODE JUSQU'AU BOUT"], ["small", "MAINTENANT, A TOI DE CREER TES PROPRES JEUX"], ["gap"], ["gap"]);
+      ["head", "MERCI A TOI !"], ["name", "TU AS CODE JUSQU'AU BOUT"], ["small", "MAINTENANT, A TOI DE CREER TES PROPRES JEUX"], ["gap"],
+      ["head", "SIGNE"], ["name", "LE PERE NOEL"], ["name", "ET SON LUTIN TONTON"], ["small", "HO HO HO !"], ["gap"], ["gap"]);
     return out;
   }
 

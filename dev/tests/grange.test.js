@@ -35,14 +35,23 @@ test("grange : tous les textes sont en capitales sans accents (la police du canv
   const OK = /^[A-Z0-9 ,.'!?:()\-+]+$/;
   const texts = [];
   G.HEROES.forEach((h) => texts.push(h.name, h.power, h.text));
-  texts.push(G.FINALE.title, G.FINALE.text, G.FINALE.sign);
+  texts.push(G.LETTER.title, G.LETTER.text, G.LETTER.sign, G.FINALE.title, G.FINALE.text, G.FINALE.sign, G.GIFT_SIGN, G.TREE_WAIT, ...Object.values(G.DECO));
   texts.forEach((t) => { assert.match(t, OK, "caractère non affichable dans : " + t); assert.ok(t.length < 220, "texte trop long : " + t); });
   G.HEROES.forEach((h) => assert.match(h.text, new RegExp(h.name), "le mot de " + h.name + " doit l'appeler par son prénom"));
 });
 
+test("grange : le jeu est une commande du Père Noël, tonton est son lutin", () => {
+  const { G } = load();
+  G.HEROES.forEach((h) => assert.match(G.LETTER.text, new RegExp(h.name), "la lettre s'adresse à " + h.name));
+  assert.match(G.LETTER.text, /TONTON/);
+  assert.match(G.LETTER.sign, /PERE NOEL/);
+  assert.match(G.FINALE.sign, /TONTON, LUTIN/);
+  assert.match(G.GIFT_SIGN, /PERE NOEL/);
+});
+
 test("grange : Laita est leur chienne, pas une héroïne (pas de « 4 héros »)", () => {
   const { G } = load();
-  const all = JSON.stringify(G.HEROES) + JSON.stringify(G.FINALE);
+  const all = JSON.stringify(G.HEROES) + JSON.stringify(G.LETTER) + JSON.stringify(G.FINALE);
   assert.ok(!/\b4 HEROS\b/.test(all));
   assert.match(G.FINALE.text, /3 HEROS/);
   assert.ok(!G.HEROES.some((h) => /LAITA/.test(h.id + h.name)));
@@ -62,6 +71,20 @@ test("grange : les cadeaux ouverts sont mémorisés, le reste est ignoré sans p
     const g = load({ [load().G.KEY]: bad }).G;
     assert.equal(g.count(g.load()), 0, "valeur ignorée : " + bad);
   }
+});
+
+test("grange : le sapin décoré est mémorisé, et une ancienne visite complète l'a déjà", () => {
+  const a = load();
+  let s = a.G.load();
+  assert.equal(s.deco, false, "première visite : le sapin attend Maman");
+  s.deco = true; a.G.save(s);
+  s = a.G.load();
+  assert.equal(s.deco, true);
+  assert.equal(a.G.count(s), 0, "décorer n'ouvre aucun cadeau");
+  const one = load({ [a.G.KEY]: '{"opened":{"liam":true}}' }).G, all = load({ [a.G.KEY]: '{"opened":{"liam":true,"elias":true,"izia":true}}' }).G;
+  assert.equal(one.load().deco, false);
+  assert.equal(all.load().deco, true, "les 3 cadeaux déjà ouverts : le sapin est décoré");
+  assert.equal(load({ [a.G.KEY]: '{"opened":{},"deco":"oui"}' }).G.load().deco, false, "valeur ignorée");
 });
 
 test("grange : sans stockage (navigation privée), la visite reste possible", () => {

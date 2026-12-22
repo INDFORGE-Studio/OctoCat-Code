@@ -1,5 +1,5 @@
 // La grange de Laita : `node dev/grange-check.mjs` (après `npm run build`). Joue le vrai jeu : clic sur La Grange de l accueil (et bouton GRANGE),
-// ouverture des 3 cadeaux (clic, doigt, clavier), mots de tonton, sapin allumé, mémoire des cadeaux, retour à l accueil, console propre. Captures grange-*.png.
+// le sapin que Maman fait décorer, ouverture des 3 cadeaux (clic, doigt, clavier), mots de tonton, sapin allumé, mémoire des cadeaux, retour à l accueil, console propre. Captures grange-*.png.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { chromium, devices } from "playwright";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SITE = path.join(ROOT, "site"), OUT = path.join(ROOT, "dev", "shots"), BASE = "/OctoCat-Code/", PORT = 4198;
+const SITE = path.join(ROOT, "site"), OUT = path.join(ROOT, "dev", "shots"), BASE = "/OctoCat-Code/", PORT = Number(process.env.PORT) || 4198; // PORT=4199 … : plusieurs appareils contrôlés en même temps
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 fs.mkdirSync(OUT, { recursive: true });
 const server = http.createServer((req, res) => {
@@ -31,10 +31,11 @@ const pts = (p) => p.evaluate(() => window.OctoGrange.points && window.OctoGrang
 const stored = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("octocat-code:grange:v1") || "null"));
 const inScene = (p) => p.evaluate(() => document.documentElement.getAttribute("data-octo-scene"));
 
-async function run(label, opts) {
+async function run(label, { momFirst, ...device }) {
+  const opts = { ...device, momFirst };
   if (process.argv.length > 2 && !process.argv.includes(label)) return; // `node dev/grange-check.mjs mac` : un seul appareil
   const touch = !!opts.hasTouch;
-  const ctx = await browser.newContext(opts);
+  const ctx = await browser.newContext(device);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(label + ": " + e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(label + " console: " + m.text()); });
@@ -49,7 +50,17 @@ async function run(label, opts) {
   check((await inScene(page)) === "grange", label + " : un clic sur La Grange ouvre la grange");
   let p = await pts(page);
   check(!!p && p.gifts.length === 3 && !p.card, label + " : 3 cadeaux, aucune carte ouverte");
+  check(p.dressed === 0, label + " : à la première visite, le sapin n'est pas décoré");
   await shot(page, label + "-2-inside");
+  // 1b. Maman lance la décoration (sur la moitié des appareils ; sur les autres, elle s'en charge après le 3e cadeau, avant la lettre)
+  if (opts.momFirst) {
+    if (touch) await page.touchscreen.tap(p.mom.x, p.mom.y); else await page.mouse.click(p.mom.x, p.mom.y);
+    await wait(page, 400);
+    check((await pts(page)).decorating, label + " : Maman lance la décoration");
+    for (let t = 0; t < 100 && (p = await pts(page)).decorating; t++) await wait(page, 200);
+    check(p.dressed === 3 && !p.decorating, label + " : le sapin est décoré");
+    check((await stored(page)).deco === true, label + " : le sapin décoré est mémorisé");
+  }
   // 2. ouvrir les 3 cadeaux (tapote / clique, l'OctoCat marche jusqu'à chacun)
   for (let n = 0; n < 3; n++) {
     p = await pts(page);
@@ -68,13 +79,20 @@ async function run(label, opts) {
   check(!!s && s.opened.liam && s.opened.elias && s.opened.izia, label + " : les 3 cadeaux sont mémorisés");
   // 3. le sapin s'allume, le mot final apparaît
   let fin = false;
-  for (let t = 0; t < 60 && !fin; t++) { await wait(page, 200); fin = (await pts(page)).card; }
-  check(fin, label + " : le mot final de Noël apparaît quand les 3 cadeaux sont ouverts");
+  for (let t = 0; t < 120 && !fin; t++) { await wait(page, 200); fin = (await pts(page)).card; }
+  check(fin, label + " : la lettre du Père Noël apparaît quand les 3 cadeaux sont ouverts");
+  check((await pts(page)).dressed === 3, label + " : le sapin est décoré quand la lettre arrive");
+  await shot(page, label + "-4-letter");
+  await wait(page, 600);
+  await page.keyboard.press("Enter");
+  await wait(page, 500);
+  check((await pts(page)).card, label + " : le mot de tonton suit la lettre du Père Noël");
   await shot(page, label + "-4-finale");
   await wait(page, 600);
   await page.keyboard.press("Enter");
   await wait(page, 500);
   p = await pts(page);
+  check(!p.card, label + " : les deux cartes de fin sont lues, plus rien ne cache la grange");
   for (let t = 0; t < 40 && p.lit !== p.lights; t++) { await wait(page, 200); p = await pts(page); } // les ampoules s'allument une à une
   check(p.lit === p.lights, label + " : le sapin est allumé");
   await shot(page, label + "-5-tree");
@@ -108,23 +126,22 @@ async function run(label, opts) {
   await page.reload({ waitUntil: "load" });
   await page.waitForSelector("canvas.octo-canvas", { timeout: 20000 });
   await wait(page, 2000);
-  await page.getByRole("button", { name: /grange/i }).click();
-  await wait(page, 1200);
+  check((await inScene(page)) === "grange", label + " : rechargée, la page reste dans la grange");
   p = await pts(page);
-  check(p.gifts.every((g) => g.open) && p.lit === p.lights, label + " : après rechargement, cadeaux ouverts et sapin allumé");
+  check(p.dressed === 3 && p.gifts.every((g) => g.open) && p.lit === p.lights, label + " : après rechargement, cadeaux ouverts et sapin allumé");
   await shot(page, label + "-6-again");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   check(!overflow, label + " : pas de défilement horizontal");
   await ctx.close();
 }
 // PC, Mac (grand écran), écran ultra-large, Android (paysage), iPhone (paysage), iPad (paysage) : mêmes contrôles partout
-await run("desktop", { viewport: DESKTOP });
+await run("desktop", { viewport: DESKTOP, momFirst: true });
 await run("mac", { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
-await run("ultrawide", { viewport: { width: 2560, height: 1080 } });
-await run("phone", { viewport: PHONE, hasTouch: true, isMobile: true });
+await run("ultrawide", { viewport: { width: 2560, height: 1080 }, momFirst: true });
+await run("phone", { viewport: PHONE, hasTouch: true, isMobile: true, momFirst: true });
 await run("android", { ...devices["Pixel 7 landscape"] });
 await run("iphone", { ...devices["iPhone 14 landscape"] });
-await run("ipad", { ...devices["iPad (gen 7) landscape"] });
+await run("ipad", { momFirst: true, ...devices["iPad (gen 7) landscape"] });
 check(errors.length === 0, "console propre" + (errors.length ? " : " + errors.slice(0, 3).join(" | ") : ""));
 await browser.close(); server.close();
 if (fails.length) { console.log("\n" + fails.length + " échec(s)"); process.exit(1); }

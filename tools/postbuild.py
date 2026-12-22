@@ -80,7 +80,7 @@ def prune_unused_theme_assets(site: Path, pages: list[Path], base: str) -> int:
 
 # Syntax or methods that older phones and tablets reject; a look-behind or a class field is a *syntax error* there: no game at all.
 # KAPLAY is converted once by dev/kaplay-es2017.cjs; this guard stops a build that would bring such code back.
-TOO_NEW = re.compile(r"\(\?<[=!]|(?:&&|\|\||\?\?)=[^=]|\.at\(|\.replaceAll\(|Object\.hasOwn\(|structuredClone\(")
+TOO_NEW = re.compile(r"\(\?<|(?:&&|\|\||\?\?)=[^=]|\.at\(|\.replaceAll\(|Object\.hasOwn\(|structuredClone\(")
 
 
 def bundle_scripts(site: Path, pages: list[Path], base: str) -> int:
@@ -98,6 +98,7 @@ def bundle_scripts(site: Path, pages: list[Path], base: str) -> int:
             path = unquote(urlparse(url).path)
             files.append((site / path[len(base):] if path.startswith(base) else page.parent / path).resolve())
         code = "\n;\n".join(f.read_text(encoding="utf-8") for f in files) + "\n"
+        code = re.sub(r"\bcatch\s*\{", "catch (_e) {", code)  # TVs from 2018-2019 (Chromium 53 to 65) cannot read a catch without a name
         recent = TOO_NEW.search(code)
         if recent:
             raise SystemExit(f"postbuild: too recent for older phones: {code[max(0, recent.start() - 60):recent.end() + 40]!r}")

@@ -153,10 +153,12 @@ const inside = (b, g) => b && b.l >= -0.5 && b.t >= -0.5 && b.r <= g.iw + 0.5 &&
   const pos = () => page.evaluate(() => { const p = window.OctoPlay.current.sim.player; return { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }; });
   await page.click(".octo-luciole-btn");
   const p0 = await pos();
-  for (const key of ["ArrowRight", "KeyD", "Space", "ArrowUp", "KeyX", "KeyF", "KeyV"]) { await page.keyboard.down(key); await page.waitForTimeout(250); await page.keyboard.up(key); }
+  // les flèches choisissent un bouton du panneau (tv.js) et Espace l'active : flèches en dernier, sinon Espace peut tomber sur « Fermer »
+  for (const key of ["KeyD", "Space", "KeyX", "KeyF", "KeyV", "ArrowRight", "ArrowUp"]) { await page.keyboard.down(key); await page.waitForTimeout(250); await page.keyboard.up(key); }
   await page.waitForTimeout(300);
   const p1 = await pos();
   ok("aide ouverte : flèches, Espace, X, F, V ne font pas bouger le chat (partie en pause)", p0.x === p1.x && p0.y === p1.y, `${JSON.stringify(p0)} → ${JSON.stringify(p1)}`);
+  ok("aide toujours ouverte, une flèche y a choisi un bouton", await isOpen(page) && await page.evaluate(() => !!document.activeElement.closest(".octo-luciole") && document.activeElement.tagName === "BUTTON"));
   await shot(page, "trajet-pause-bureau");
   await page.keyboard.press("Escape");
   ok("Échap ferme l'aide dans le trajet, sans ouvrir les réglages", !(await isOpen(page)) && (await page.locator(".octo-set.is-open").count()) === 0);

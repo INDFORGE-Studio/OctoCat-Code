@@ -8,6 +8,9 @@ let code = fs.readFileSync(IN, "utf8");
 for (const [a, b] of [
   ['.replaceAll(/(?<!\\\\)\\[/g,"\\\\[")', '.replace(/(^|[^\\\\])\\[/g,"$1\\\\[")'],
   ["p.at(-1)", "p[p.length-1]"],
+  // Groupes nommés dans une expression : erreur de syntaxe sur les télés de 2018-2019 (Chromium 53 à 63).
+  ["/(?<type>^\\w+) SHADER ERROR: 0:(?<line>\\d+): (?<msg>.+)/", "/(^\\w+) SHADER ERROR: 0:(\\d+): (.+)/"],
+  ["if(!u?.groups)throw s;let c=Number(u.groups.line)-14,p=u.groups.msg.trim(),b=u.groups.type.toLowerCase();", "if(!u)throw s;let c=Number(u[2])-14,p=u[3].trim(),b=u[1].toLowerCase();"],
   // Mémoire graphique : nos dessins ont leur propre image (sprites.js) ; le rangeur de KAPLAY ne garde que ses deux petits dessins, et les lettres tiennent dans 1024.
   ["packer:new Nn(t,2048,2048,e)", "packer:new Nn(t,256,256,e)"],
   ["new Ve(a.gfx.ggl,2048,2048,{filter:R.filter})", "new Ve(a.gfx.ggl,1024,1024,{filter:R.filter})"],

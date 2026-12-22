@@ -534,6 +534,7 @@
   }
 
   Settings.isOpen = function () { return openState; };
+  Settings.isCapturing = function () { return !!capturing; }; // attend une touche à lier : tv.js la lui laisse
   Settings.open = function (parent, startTab) {
     if (openState) return;
     if (TABS.some(function (t) { return t[0] === startTab; })) tab = startTab; // onglet demandé (l'aide LUCIOLE mène droit au bon endroit)
