@@ -248,3 +248,10 @@ exports.edits.push([`draw(){if(!n)return;let c=n.frames[this.frame??0];if(!c)`, 
 swap(`function n(o){let s=i;if(!s||!Z_k(m,o,e,s)){`, `function n(o){let s=i,z=o._z;if(s&&z&&Z_k(m,z,e,s)){let u=z.$scale.scale;return e.width||(z.$width.width=s.width/(u?.x||1)),z.$height.height=s.height/(u?.y||1),s}{`);
 swapAdded("t.t!==e.text+\"\"||t.s!==e.textSize||t.f!==e.font||t.w!==(n.width&&e.width)||t.l!==e.align||t.e!==e.letterSpacing||t.n!==e.lineSpacing||t.x!==e.textTransform||t.y!==e.textStyles||t.a!==e.anchor||t.h!==e.shader||t.u!==e.uniform)return!1;\n  let o=e.color,s=e.opacity;",
   "t.t!==e.$text.text+\"\"||t.s!==e.$textSize.textSize||t.f!==e.$font.font||t.w!==(n.width&&e.$width.width)||t.l!==e.$align.align||t.e!==e.$letterSpacing.letterSpacing||t.n!==e.$lineSpacing.lineSpacing||t.x!==e.$textTransform.textTransform||t.y!==e.$textStyles.textStyles||t.a!==e.$anchor.anchor||t.h!==e.$shader.shader||t.u!==e.$uniform.uniform)return!1;\n  let o=e.$color.color,s=e.$opacity.opacity;");
+
+// KAPLAY ouvrait sa propre sortie audio (et décodait un bruitage de démonstration) dès le démarrage. Le jeu a la sienne (music.js) et n'utilise jamais k.play :
+// une deuxième sortie ouverte pour rien coûte du temps au démarrage, puis du calcul en continu sur un vieux téléphone.
+exports.edits.push([
+  `{let e=new(window.AudioContext||window.webkitAudioContext),n=e.createGain();n.connect(e.destination);let r=new ot(Bs(e));return e.decodeAudioData(sa.buffer.slice(0)).then(o=>{r.buf=o}).catch(o=>{console.error("Failed to load burp: ",o)}),{ctx:e,masterNode:n,burpSnd:r}}`,
+  `{return{ctx:{currentTime:0,suspend(){},resume(){}},masterNode:{gain:{value:1}},burpSnd:null}}`
+]);
