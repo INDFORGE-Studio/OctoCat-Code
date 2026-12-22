@@ -82,7 +82,7 @@ async function arrows() {
     for (let i = 0; i < 14; i++) {
       const d = await T.page.evaluate((s) => { const a = document.activeElement.getBoundingClientRect(), n = document.querySelector(s), b = n.getBoundingClientRect(); return document.activeElement === n ? null : [(b.left + b.right - a.left - a.right) / 2, (b.top + b.bottom - a.top - a.bottom) / 2]; }, sel);
       if (!d) return true;
-      const order = Math.abs(d[0]) > Math.abs(d[1]) ? [d[0] < 0 ? LEFT : RIGHT, d[1] < 0 ? UP : DOWN] : [d[1] < 0 ? UP : DOWN, d[0] < 0 ? LEFT : RIGHT], here = await T.focus();
+      const order = Math.abs(d[0]) > Math.abs(d[1]) ? [d[0] < 0 ? LEFT : RIGHT, d[1] < 0 ? UP : DOWN] : [d[1] < 0 ? UP : DOWN, d[0] < 0 ? LEFT : RIGHT], here = await T.page.evaluate(() => [...document.querySelectorAll("button, a, input")].indexOf(document.activeElement)); // pas le texte : tous les ✕ se ressemblent
       await press(seen.has(here) ? order[1] : order[0], 90); seen.add(here);
     }
     return false;
@@ -139,6 +139,7 @@ async function arrows() {
   await T.wait(1000); check(/GRANGE/.test(await T.focus()), "LA GRANGE est de nouveau choisie", await T.focus());
   // tout remettre à neuf, à la télécommande : ⚙, onglet Jeu, « Recommencer le jeu à zéro »
   check(await reach(".octo-gear"), "⚙ de nouveau"); await press(OK, 500);
+  await press(LEFT); check(/Jeu/.test(await T.focus()), "⚙ : du ✕, la flèche gauche va aux onglets", await T.focus());
   check(await reach('.octo-set__tab[data-tab="game"]'), "l'onglet Jeu s'atteint aux flèches", await T.focus()); await press(OK, 400);
   check(await reach(".octo-set__btn--danger"), "« Recommencer le jeu à zéro » s'atteint aux flèches", await T.focus()); await press(OK, 400);
   await T.shot("7-zero");

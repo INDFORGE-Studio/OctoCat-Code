@@ -33,7 +33,7 @@
       var b = n.getBoundingClientRect(), dx = (b.left + b.right - a.left - a.right) / 2, dy = (b.top + b.bottom - a.top - a.bottom) / 2, along = dx * d[0] + dy * d[1];
       if (along < 4) return;
       // de travers : la distance qui reste entre les deux boutons, zéro s'ils se font face
-      var side = d[0] ? Math.max(0, b.top - a.bottom, a.top - b.bottom) + Math.abs(dy) * 0.3 : Math.max(0, b.left - a.right, a.left - b.right) + Math.abs(dx) * 0.3, s = along + side * 2.5;
+      var side = d[0] ? Math.max(0, b.top - a.bottom, a.top - b.bottom) + Math.abs(dy) * 0.3 : Math.max(0, b.left - a.right, a.left - b.right) + Math.abs(dx) * 0.3, s = along + side * (d[0] ? 4 : 2.5); // gauche, droite : rester sur la ligne d'abord (du ✕ de ⚙ aux onglets, pas à une touche plus bas)
       if (s < score) { score = s; best = n; }
     });
     return best;
