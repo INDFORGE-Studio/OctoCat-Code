@@ -58,7 +58,8 @@ for (const id of levels) {
   await page.evaluate(() => {
     const c = window.OctoPlay.current, S = window.OctoSim;
     const bot = ({ brawl: S.brawlBot, snake: S.snakeBot, invaders: S.invadersBot }[c.sim.mode] || S.platformBot)(c.sim);
-    c.input.get = () => bot(1 / 60);
+    let last = c.sim.time; // le robot reçoit le vrai temps écoulé : sur une machine lente, il tiendrait sinon ses sauts trop longtemps et tomberait
+    c.input.get = () => { const dt = c.sim.time - last; last = c.sim.time; return bot(dt > 0 ? dt : 1 / 60); };
   });
   if (MOBILE) {
     const pad = await page.evaluate(() => { const p = document.querySelector(".octo-pad"); return !!p && getComputedStyle(p).display !== "none" && p.querySelectorAll("button").length >= 4; });
