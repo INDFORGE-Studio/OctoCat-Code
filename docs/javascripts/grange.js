@@ -49,10 +49,12 @@
   function save(s) {
     try { window.localStorage.setItem(KEY, JSON.stringify({ opened: s.opened, deco: s.deco === true })); } catch { /* navigation privée : tant pis, la visite reste jouable */ }
   }
+  /** « Recommencer le jeu à zéro » (⚙) : cadeaux refermés, sapin à décorer. */
+  function reset() { try { window.localStorage.removeItem(KEY); } catch { /* stockage absent : rien n'était gardé */ } }
   function count(s) { return HEROES.filter(function (hero) { return s.opened[hero.id]; }).length; }
   function allOpened(s) { return count(s) === HEROES.length; }
 
-  window.OctoGrange = { HEROES: HEROES, LETTER: LETTER, FINALE: FINALE, GIFT_SIGN: GIFT_SIGN, TREE_WAIT: TREE_WAIT, DECO: DECO, KEY: KEY, load: load, save: save, count: count, allOpened: allOpened };
+  window.OctoGrange = { HEROES: HEROES, LETTER: LETTER, FINALE: FINALE, GIFT_SIGN: GIFT_SIGN, TREE_WAIT: TREE_WAIT, DECO: DECO, KEY: KEY, load: load, save: save, reset: reset, count: count, allOpened: allOpened };
 
   if (!window.gameEngine) return;
 

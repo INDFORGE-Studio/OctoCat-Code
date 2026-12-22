@@ -137,6 +137,17 @@ async function arrows() {
   check(Math.abs((await pts()).octo.x - x0) > 20, "et OctoCat marche de nouveau");
   await press(DOWN); await press(OK); check(await inHub(T), "OK sur RETOUR ramène à l'accueil");
   await T.wait(1000); check(/GRANGE/.test(await T.focus()), "LA GRANGE est de nouveau choisie", await T.focus());
+  // tout remettre à neuf, à la télécommande : ⚙, onglet Jeu, « Recommencer le jeu à zéro »
+  check(await reach(".octo-gear"), "⚙ de nouveau"); await press(OK, 500);
+  check(await reach('.octo-set__tab[data-tab="game"]'), "l'onglet Jeu s'atteint aux flèches", await T.focus()); await press(OK, 400);
+  check(await reach(".octo-set__btn--danger"), "« Recommencer le jeu à zéro » s'atteint aux flèches", await T.focus()); await press(OK, 400);
+  await T.shot("7-zero");
+  check(/tout effacer/.test(await T.page.locator(".octo-set__btn--danger").innerText()) && await reach(".octo-set__btn--danger"), "« Oui, tout effacer » aussi", await T.focus());
+  await T.page.evaluate(() => { window.__old = 1; }); await press(OK, 300);
+  await T.until(() => T.page.evaluate(() => !window.__old && document.documentElement.getAttribute("data-octo-scene") === "hub").catch(() => false), 20000); await T.wait(1300);
+  await reach(".octo-grange-btn"); await press(OK); await inGrange(T); await T.wait(600);
+  p = await pts(); check(p.dressed === 0 && p.gifts.every((g) => !g.open), "remise à zéro : cadeaux refermés, sapin à décorer");
+  await press(DOWN); await press(OK); await inHub(T); await T.wait(1000);
   // les touches Retour des deux marques, et la « page précédente » des télés qui ne transmettent pas la touche
   for (const [name, vk] of [["Samsung", BACK_SAMSUNG], ["LG", BACK_LG]]) {
     await press(OK); await inGrange(T); await T.wait(700); await press(vk);
