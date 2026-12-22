@@ -458,7 +458,7 @@ Panne signalée par le PO le 2026-12-21 : jeu long à s'afficher, et injouable s
 ## 46. La télé et sa télécommande
 
 La famille ouvre le jeu dans le navigateur de sa télé (salon). Rien de propre à une marque : toute télécommande a des flèches et OK, ou un pointeur.
-- `tv.js` : `OctoTV` (navigateur reconnu, ou `?tv=1` dans l'adresse si une télé ne l'est pas). Accueil, ⚙, « ? » et fenêtres : une flèche passe au bouton le plus proche, entouré d'or (`html.octo-keys`), OK l'active. Cela marche aussi au clavier d'un ordinateur. En plein trajet, les flèches restent au joueur.
+- `tv.js` : `OctoTV` (navigateur reconnu, ou `?tv=1` dans l'adresse si une télé ne l'est pas ; retenu pour la visite, `sessionStorage`). Accueil, ⚙, « ? » et fenêtres : une flèche passe au bouton le plus proche, entouré d'or (`html.octo-keys`), OK l'active. Cela marche aussi au clavier d'un ordinateur. En plein trajet, les flèches restent au joueur.
 - **Accueil** : sur une télé, 🏠 GRANGE est choisi d'avance, OK y entre. **La Grange** : gauche / droite marchent, OK agit sur ce qui est à portée, haut = l'enseigne, bas = le bouton RETOUR.
 - **Retour** (`TVBack` : 10009 Samsung, 461 LG) : ferme le menu ouvert, sinon ramène à l'accueil. Une télé qui ne transmet pas la touche fait « page précédente » : `goTo` y a mis l'accueil (`pushState`, télé seulement).
 - Beaucoup de télés envoient des touches **sans nom** (`code` et `key` vides) : `compat.js` les nomme d'après `keyCode`. Ne jamais lire `keyCode` ailleurs.

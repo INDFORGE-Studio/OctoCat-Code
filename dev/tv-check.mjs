@@ -146,6 +146,7 @@ async function arrows() {
   check(/tout effacer/.test(await T.page.locator(".octo-set__btn--danger").innerText()) && await reach(".octo-set__btn--danger"), "« Oui, tout effacer » aussi", await T.focus());
   await T.page.evaluate(() => { window.__old = 1; }); await press(OK, 300);
   await T.until(() => T.page.evaluate(() => !window.__old && document.documentElement.getAttribute("data-octo-scene") === "hub").catch(() => false), 20000); await T.wait(1300);
+  check(await T.page.evaluate(() => window.OctoTV) && /GRANGE/.test(await T.focus()), "page rechargée : toujours une télé, LA GRANGE choisie d'avance", await T.focus());
   await reach(".octo-grange-btn"); await press(OK); await inGrange(T); await T.wait(600);
   p = await pts(); check(p.dressed === 0 && p.gifts.every((g) => !g.open), "remise à zéro : cadeaux refermés, sapin à décorer");
   await press(DOWN); await press(OK); await inHub(T); await T.wait(1000);

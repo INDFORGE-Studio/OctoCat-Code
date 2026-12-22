@@ -6,7 +6,11 @@
 (function () {
   "use strict";
   var ua = navigator.userAgent || "", root = document.documentElement;
-  window.OctoTV = /[?&]tv=1\b/.test(window.location.search) ||
+  var asked = /[?&]tv=1\b/.test(window.location.search);
+  try { // ?tv=1 vaut pour toute la visite : l'adresse le perd en route (accueil, « Recommencer le jeu à zéro » qui recharge la page)
+    if (asked) window.sessionStorage.setItem("octocat-code:tv", "1"); else asked = window.sessionStorage.getItem("octocat-code:tv") === "1";
+  } catch { /* stockage absent : ?tv=1 ne vaut que jusqu'au prochain rechargement */ }
+  window.OctoTV = asked ||
     /Web0S|webOS|NetCast|SMART-TV|Smart-?TV|SmartHub|HbbTV|BRAVIA|Google ?TV|Android ?TV|AFT[A-Z0-9]{1,6}\b|CrKey|VIDAA|Hisense|Viera|Philips ?TV|TitanOS|Roku/i.test(ua) || (/Tizen/i.test(ua) && !/Mobile/i.test(ua));
   if (window.OctoTV) root.classList.add("octo-tv");
 
