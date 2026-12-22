@@ -224,7 +224,8 @@ for (const [name, opts, portrait] of SIZES) {
 
 /* ---------- 7. hors ligne : le fichier est dans le précache du service worker ---------- */
 const sw = fs.readFileSync(path.join(SITE, "sw.js"), "utf8");
-ok("hors ligne : luciole.js est précaché par le service worker", /"javascripts\/luciole\.js"/.test(sw));
+const game = (/"(javascripts\/game-[0-9a-f]+\.js)"/.exec(sw) || [])[1]; // tous les scripts du jeu dans un seul fichier (tools/postbuild.py)
+ok("hors ligne : LUCIOLE est dans le fichier du jeu précaché par le service worker", !!game && /window\.OctoLuciole =/.test(fs.readFileSync(path.join(SITE, game), "utf8")));
 
 ok("console propre (aucune erreur)", errs.length === 0, errs.slice(0, 3).join(" | "));
 await browser.close();
