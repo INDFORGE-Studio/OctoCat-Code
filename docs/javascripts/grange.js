@@ -26,7 +26,7 @@
   };
   var FINALE = {
     title: "JOYEUX NOEL 2026 !",
-    text: "VOUS ETES LES 3 HEROS DE CE JEU, ET UNE PART DE CHACUN VIT DANS OCTOCAT. LE PERE NOEL M'A PRETE UN BONNET DE LUTIN, MAIS PAS SES RENNES... A BIENTOT A LA GRANGE ! LAITA VOUS DIT OUAF !",
+    text: "VOUS ETES LES 3 HEROS DE CE JEU, ET UNE PART DE CHACUN DE VOUS VIT DANS OCTOCAT. LE PERE NOEL M'A PRETE UN BONNET DE LUTIN, MAIS PAS SES RENNES... A BIENTOT A LA GRANGE ! LAITA VOUS DIT OUAF !",
     sign: "- TONTON, LUTIN EN CHEF -"
   };
   var GIFT_SIGN = "- LE PERE NOEL ET SON LUTIN TONTON -";
@@ -339,7 +339,7 @@
       function actText(kind) { return touch ? ACTS[kind] : (tv ? "OK : " : "ESPACE : ") + ACTS[kind]; }
       var prompt = label(actText("gift"), fsz(8), "#ffffff", 0, 0, 30);
       var mark = label("!", fsz(20), "#ffe08a", momL + 20 * SF, FB - 54 * SF, 30.2), nagT = 3; // au-dessus de Maman, tant que le sapin est nu
-      show(prompt, 0);
+      show(prompt, 0); show(mark, 0); // le « ! » n'apparaît que si le sapin attend (sinon il restait affiché quand on revenait, sapin déjà décoré)
 
       // ----- particules (étincelles, confettis, neige) -----
       var parts = [], snowT = 0, confT = 0;
@@ -591,7 +591,7 @@
       window.OctoGrange.points = function () {
         var r = canvas.getBoundingClientRect(), f = r.width / VW;
         function P(px, py) { return { x: r.left + px * f, y: r.top + py * f }; }
-        return { gifts: gifts.map(function (g) { var p = P(g.x, GBASE - 10 * SG); p.id = g.id; p.open = !!state.opened[g.id]; return p; }), tree: P(treeX, TBASE - TH * 0.4 * TS), sign: P(sX, sY), dressed: dressed, decorating: decorating, octo: P(octo.pos.x, BASE - 30), card: !!card, lit: lit, lights: treeLights.length, dad: P(famX + 22 * SF, FB - 25 * SF), mom: P(momL + 10 * SF, FB - 20 * SF), cat: P(cats[0].x, catBase - 6 * SG), frames: { dad: dad.frame, mom: mom.frame, hop: cats[0].hop } };
+        return { gifts: gifts.map(function (g) { var p = P(g.x, GBASE - 10 * SG); p.id = g.id; p.open = !!state.opened[g.id]; return p; }), tree: P(treeX, TBASE - TH * 0.4 * TS), sign: P(sX, sY), dressed: dressed, decorating: decorating, mark: mark.opacity > 0, octo: P(octo.pos.x, BASE - 30), card: !!card, lit: lit, lights: treeLights.length, dad: P(famX + 22 * SF, FB - 25 * SF), mom: P(momL + 10 * SF, FB - 20 * SF), cat: P(cats[0].x, catBase - 6 * SG), frames: { dad: dad.frame, mom: mom.frame, hop: cats[0].hop } };
       };
       sfx("checkpoint");
       return {

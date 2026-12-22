@@ -46,7 +46,7 @@
     out.push(["gap"],
       ["head", "BONUS SECRET !"],
       ["name", "LIAM - ELIAS - IZIA"],
-      ["small", "LES 3 HEROS DE LA FAMILLE"], ["small", "UNE PART DE CHACUN VIT DANS OCTOCAT"],
+      ["small", "LES 3 HEROS DE LA FAMILLE"], ["small", "UNE PART DE CHACUN D'EUX VIT DANS OCTOCAT"],
       ["small", "NIVEAU DE SUPER-POUVOIR : MAXIMUM"],
       ["small", "RECOMPENSE : DE GROS CALINS DE TONTON"],
       ["small", "SANS OUBLIER LAITA, LEUR CHIENNE ADOREE"], ["small", "(ET UN GROS OS POUR ELLE !)"],
